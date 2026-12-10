@@ -1,0 +1,206 @@
+/* =========================================================
+   Auth pages: /apply/signin and /apply/verify.
+   The ARTPARK site sign-in design: a centred 760px column, an
+   eyebrow row over a hairline, a two-tone Trebuchet title,
+   underline inputs, a dark pill button and uppercase text links.
+
+   usePageTheme() writes the wizard's "minimal" theme onto :root
+   (--ink #0a0a0a, --line #e2e2dd, ...). These pages use the site
+   palette, so the shared ink and line tokens are pinned back to
+   their colors_and_type.css values for this subtree. --accent is
+   left alone: artblue by default, VIP violet on the VIP track.
+   ========================================================= */
+
+.ap-auth {
+  --ink: #242424;
+  --ink-soft: #4a4a52;
+  --ink-dim: #8a8a92;
+  --line: #e3e3e8;
+  --line-strong: #c8c8d0;
+
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+.ap-auth :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.ap-auth-main { padding: clamp(40px, 7vw, 88px) 0 clamp(56px, 9vw, 112px); }
+
+.ap-auth-col {
+  max-width: calc(760px + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+/* Eyebrow row */
+.ap-auth-eyebrows {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.ap-auth-eyebrow,
+.ap-auth-terms {
+  font-family: var(--font-body);
+  font-size: var(--t-eyebrow);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+/* Title + lede */
+.ap-auth-title {
+  margin: 40px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(36px, 6.4vw, 80px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+}
+.ap-auth-title .tt { color: var(--accent); }
+
+.ap-auth-lede {
+  max-width: 680px;
+  margin: 22px auto 0;
+  font-size: clamp(16px, 2vw, 18px);
+  line-height: 1.7;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.ap-auth-lede strong { font-weight: 600; color: var(--ink); }
+
+/* Form */
+.ap-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  margin-top: 36px;
+}
+
+.ap-auth-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 0 16px;
+  border: 0;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  font: 400 clamp(17px, 2.2vw, 21px) var(--font-body);
+  color: var(--ink);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ap-auth .ap-auth-input:focus { outline: none; border-bottom-color: var(--accent); }
+.ap-auth-input:-webkit-autofill,
+.ap-auth-input:-webkit-autofill:hover,
+.ap-auth-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--paper) inset;
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  transition: background-color 5000s ease-in-out 0s;
+}
+.ap-auth-otp { letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
+
+.ap-auth-password { position: relative; }
+.ap-auth-password .ap-auth-input { padding-right: 72px; }
+.ap-auth-show {
+  position: absolute;
+  top: 20px;
+  right: 0;
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: none;
+  font: 600 12px var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* Submit + error line */
+.ap-auth-actions { text-align: center; }
+.ap-auth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 12px 24px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--artblack);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: normal;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+.ap-auth-btn:hover:not(:disabled) { background: #000; }
+.ap-auth-btn:disabled { cursor: not-allowed; }
+.ap-auth-btn.is-disabled { opacity: 0.5; }
+.ap-auth-arrow { display: inline-block; }
+
+.ap-auth-error {
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: #c8343a;
+}
+
+/* Secondary actions */
+.ap-auth-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  margin-top: 48px;
+}
+.ap-auth-link {
+  margin: 0;
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: none;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: var(--lh-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  cursor: pointer;
+}
+.ap-auth-link:hover:not(:disabled) { color: var(--accent); border-bottom-color: var(--accent); }
+.ap-auth-link:disabled { cursor: default; }
+
+.ap-auth-alt {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px dashed var(--line-strong);
+}
+.ap-auth-alt-line { margin: 0; font-size: 16px; text-align: center; }
+.ap-auth-alt-line a {
+  color: var(--artblue);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.ap-auth-alt-line a:hover { color: var(--artblue-deep); }
+.ap-auth-terms { margin: 28px 0 0; text-align: center; }

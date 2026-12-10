@@ -14,6 +14,7 @@ import { founderApi } from "../lib/founderApi.js";
 import { useAuth } from "../hooks/useAuth.jsx";
 import { useToast } from "../hooks/useToast.jsx";
 import { usePageTheme } from "../hooks/usePageTheme.jsx";
+import "../styles/auth.css";
 
 const RESEND_SECONDS = 30;
 
@@ -173,84 +174,92 @@ export default function VerifyPage() {
   }, [code]);
 
   return (
-    <div className="eir-root">
-      <div className="eir-bg" />
-      <div className="eir-frame">
-        <main className="eir-main">
-          <div className="eir-screen eir-auth">
-            <div className="eir-coord eir-mono">
-              <span>ARTPARK / {trackParam === "sip" ? "VIP" : "TIR"}.2026</span>
-              <span>
-                {signupMode
-                  ? "sign up · verify email"
-                  : resetMode
-                    ? "reset password · verify email"
-                    : "verify · 6-digit code"}
-              </span>
-            </div>
-            <form className="eir-auth-body" onSubmit={onSubmit}>
-              <h1 className="eir-welcome-title">Check your email.</h1>
-              <p className="eir-welcome-lede">
-                We just sent a 6-digit code to <strong>{email || "your address"}</strong>.
-                Enter it below — the code expires in 10 minutes.
-                {signupMode && (
-                  <>
-                    {" "}
-                    Once verified, you'll choose a password — that's what
-                    you'll use to sign in next time.
-                  </>
-                )}
-              </p>
-
-              <div className="eir-q-input-wrap">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  className="eir-input eir-otp-input"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  placeholder="000000"
-                  autoFocus
-                />
-              </div>
-
-              {error && (
-                <div className="eir-mono eir-block-reason">↳ {error}</div>
-              )}
-
-              <div className="eir-q-actions">
-                <button
-                  type="submit"
-                  className={`eir-btn ${code.length === 6 && !verifying ? "eir-btn-primary" : "eir-btn-disabled"}`}
-                  disabled={code.length !== 6 || verifying}
-                >
-                  <span>{verifying ? "Verifying..." : "Verify + continue"}</span>
-                  <span className="eir-btn-key eir-mono">⏎</span>
-                </button>
-                <button
-                  type="button"
-                  className="eir-link-btn eir-mono"
-                  onClick={onResend}
-                  disabled={resendCountdown > 0 || resending}
-                >
-                  {resendCountdown > 0
-                    ? `resend in ${resendCountdown}s`
-                    : resending
-                      ? "resending..."
-                      : "resend code"}
-                </button>
-              </div>
-
-              <div className="eir-welcome-foot eir-mono eir-dim">
-                wrong email? <Link to="/apply/signin">start over</Link>
-              </div>
-            </form>
+    <div className="ap-auth">
+      <main className="ap-auth-main">
+        <div className="ap-auth-col">
+          <div className="ap-auth-eyebrows">
+            {/* Track tag only when the flow carries one (sign-up always does;
+                password sign-in only on the VIP track), as on the sign-in page. */}
+            <span className="ap-auth-eyebrow">
+              {trackParam
+                ? `ARTPARK / ${trackParam === "sip" ? "VIP" : "TIR"}.2026`
+                : "ARTPARK"}
+            </span>
+            <span className="ap-auth-eyebrow">
+              {signupMode
+                ? "Sign up · Verify email"
+                : resetMode
+                  ? "Reset password · Verify email"
+                  : "Verify · 6-digit code"}
+            </span>
           </div>
-        </main>
-      </div>
+          <h1 className="ap-auth-title">
+            Check your <span className="tt">email</span>.
+          </h1>
+          <p className="ap-auth-lede">
+            We just sent a 6-digit code to <strong>{email || "your address"}</strong>.
+            Enter it below — the code expires in 10 minutes.
+            {signupMode && (
+              <>
+                {" "}
+                Once verified, you'll choose a password — that's what
+                you'll use to sign in next time.
+              </>
+            )}
+          </p>
+
+          <form className="ap-auth-form" onSubmit={onSubmit}>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{6}"
+              maxLength={6}
+              className="ap-auth-input ap-auth-otp"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              placeholder="000000"
+              aria-label="6-digit code"
+              autoFocus
+            />
+
+            <div className="ap-auth-actions">
+              <button
+                type="submit"
+                className={`ap-auth-btn${code.length === 6 && !verifying ? "" : " is-disabled"}`}
+                disabled={code.length !== 6 || verifying}
+              >
+                {verifying ? "Verifying..." : "Verify + continue"}
+                {!verifying && (
+                  <span className="ap-auth-arrow" aria-hidden="true">→</span>
+                )}
+              </button>
+              {error && <p className="ap-auth-error" role="alert">{error}</p>}
+            </div>
+          </form>
+
+          <div className="ap-auth-links">
+            <button
+              type="button"
+              className="ap-auth-link"
+              onClick={onResend}
+              disabled={resendCountdown > 0 || resending}
+            >
+              {resendCountdown > 0
+                ? `Resend in ${resendCountdown}s`
+                : resending
+                  ? "Resending..."
+                  : "Resend code"}
+            </button>
+          </div>
+
+          <div className="ap-auth-alt">
+            <p className="ap-auth-alt-line">
+              Wrong email? <Link to="/apply/signin">Start over ↗</Link>
+            </p>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

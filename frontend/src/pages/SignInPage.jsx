@@ -16,6 +16,7 @@ import { founderApi } from "../lib/founderApi.js";
 import { useAuth } from "../hooks/useAuth.jsx";
 import { useToast } from "../hooks/useToast.jsx";
 import { usePageTheme } from "../hooks/usePageTheme.jsx";
+import "../styles/auth.css";
 
 export default function SignInPage() {
   const { requestOtp, signInWithPassword } = useAuth();
@@ -144,122 +145,114 @@ export default function SignInPage() {
   };
 
   return (
-    <div className="eir-root">
-      <div className="eir-bg" />
-      <div className="eir-frame">
-        <main className="eir-main">
-          <div className="eir-screen eir-auth">
-            <div className="eir-coord eir-mono">
-              <span>ARTPARK / {trackLabel}.2026</span>
-              <span>sign in · email + password</span>
-            </div>
-            <form className="eir-auth-body" onSubmit={onPasswordSubmit}>
-              <h1 className="eir-welcome-title">Sign in to continue.</h1>
-              <p className="eir-welcome-lede">
-                Enter your email and password to pick up where you left off.
-              </p>
-
-              <div className="eir-q-input-wrap">
-                <input
-                  type="email"
-                  className="eir-input"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@domain.com"
-                  autoComplete="email"
-                  autoFocus
-                  required
-                />
-              </div>
-
-              <div className="eir-q-input-wrap" style={{ marginTop: 14, position: "relative" }}>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  className="eir-input"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Password"
-                  autoComplete="current-password"
-                  style={{ paddingRight: 60 }}
-                />
-                <button
-                  type="button"
-                  className="eir-link-btn eir-mono"
-                  onClick={() => setShowPassword((s) => !s)}
-                  style={{
-                    position: "absolute",
-                    right: 0,
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    fontSize: 11,
-                  }}
-                  tabIndex={-1}
-                >
-                  {showPassword ? "hide" : "show"}
-                </button>
-              </div>
-
-              {localError && (
-                <div className="eir-mono eir-block-reason">↳ {localError}</div>
-              )}
-
-              <div className="eir-q-actions">
-                <button
-                  type="submit"
-                  className={`eir-btn ${loading ? "eir-btn-disabled" : "eir-btn-primary"}`}
-                  disabled={loading || !email || !password}
-                >
-                  <span>{loading ? "Signing in..." : "Sign in"}</span>
-                  <span className="eir-btn-key eir-mono">⏎</span>
-                </button>
-              </div>
-
-              <div className="eir-auth-alt eir-mono" style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 8 }}>
-                <button
-                  type="button"
-                  className="eir-link-btn eir-mono"
-                  onClick={() => onSendCode(false)}
-                  disabled={otpLoading || !email}
-                >
-                  {otpLoading ? "sending..." : "email me a 6-digit code instead ↗"}
-                </button>
-                <button
-                  type="button"
-                  className="eir-link-btn eir-mono eir-dim"
-                  onClick={() => onSendCode(true)}
-                  disabled={otpLoading || !email}
-                >
-                  forgot password? ↗
-                </button>
-              </div>
-
-              <div
-                className="eir-auth-alt eir-mono"
-                style={{
-                  marginTop: 22,
-                  paddingTop: 18,
-                  borderTop: "1px dashed var(--line)",
-                }}
-              >
-                New to ARTPARK?{" "}
-                <Link
-                  to={
-                    nextParam
-                      ? `/apply/signup?next=${encodeURIComponent(nextParam)}${isSip ? "&track=sip" : ""}`
-                      : isSip ? "/apply/signup?track=sip" : "/apply/signup"
-                  }
-                >
-                  Create an account ↗
-                </Link>
-              </div>
-
-              <div className="eir-welcome-foot eir-mono eir-dim" style={{ marginTop: 24 }}>
-                by continuing you agree to our terms and data policy
-              </div>
-            </form>
+    <div className="ap-auth">
+      <main className="ap-auth-main">
+        <div className="ap-auth-col">
+          <div className="ap-auth-eyebrows">
+            {/* One sign-on for every role: the brand alone, plus the track
+                tag when the visitor came in from the VIP track. */}
+            <span className="ap-auth-eyebrow">
+              {isSip ? `ARTPARK / ${trackLabel}.2026` : "ARTPARK"}
+            </span>
+            <span className="ap-auth-eyebrow">Sign in · Email + password</span>
           </div>
-        </main>
-      </div>
+          <h1 className="ap-auth-title">
+            One Sign-on for{" "}
+            <span className="tt">startups, innovators and reviewers</span>
+          </h1>
+          <p className="ap-auth-lede">
+            Enter your email and password to pick up where you left off.
+          </p>
+
+          <form className="ap-auth-form" onSubmit={onPasswordSubmit}>
+            <input
+              type="email"
+              className="ap-auth-input"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Email"
+              aria-label="Email"
+              autoComplete="email"
+              autoFocus
+              required
+            />
+
+            <div className="ap-auth-password">
+              <input
+                type={showPassword ? "text" : "password"}
+                className="ap-auth-input"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                aria-label="Password"
+                autoComplete="current-password"
+              />
+              <button
+                type="button"
+                className="ap-auth-show"
+                onClick={() => setShowPassword((s) => !s)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                tabIndex={-1}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+
+            <div className="ap-auth-actions">
+              <button
+                type="submit"
+                className={`ap-auth-btn${loading ? " is-disabled" : ""}`}
+                disabled={loading || !email || !password}
+              >
+                {loading ? "Signing in..." : "Sign in"}
+                {!loading && (
+                  <span className="ap-auth-arrow" aria-hidden="true">→</span>
+                )}
+              </button>
+              {localError && (
+                <p className="ap-auth-error" role="alert">{localError}</p>
+              )}
+            </div>
+          </form>
+
+          <div className="ap-auth-links">
+            <button
+              type="button"
+              className="ap-auth-link"
+              onClick={() => onSendCode(false)}
+              disabled={otpLoading || !email}
+            >
+              {otpLoading ? "Sending..." : "Email me a 6-digit code instead ↗"}
+            </button>
+            <button
+              type="button"
+              className="ap-auth-link"
+              onClick={() => onSendCode(true)}
+              disabled={otpLoading || !email}
+            >
+              Forgot password? ↗
+            </button>
+          </div>
+
+          <div className="ap-auth-alt">
+            <p className="ap-auth-alt-line">
+              New to ARTPARK?{" "}
+              <Link
+                to={
+                  nextParam
+                    ? `/apply/signup?next=${encodeURIComponent(nextParam)}${isSip ? "&track=sip" : ""}`
+                    : isSip ? "/apply/signup?track=sip" : "/apply/signup"
+                }
+              >
+                Create an account ↗
+              </Link>
+            </p>
+            <p className="ap-auth-terms">
+              By continuing you agree to our terms and data policy
+            </p>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

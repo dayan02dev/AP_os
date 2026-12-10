@@ -3423,7 +3423,6 @@ kbd {
   .eir-input,
   .eir-textarea,
   .eir-input-inline { font-size: 16px; }
-  .eir-otp-input { font-size: 22px; letter-spacing: 0.5em; }
 
   /* Single/multi-select option cards: bigger tap area, slightly
      less horizontal padding so long labels still fit. */
