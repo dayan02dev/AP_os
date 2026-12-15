@@ -23,7 +23,7 @@ function hiringPortalUrl() {
   return (configured || "https://hiring.artpark.in").replace(/\/+$/, "");
 }
 
-async function requestHandoff(path, body) {
+async function postHr(path, body) {
   const base = hrApiBase();
   if (!base) return null;
   try {
@@ -34,12 +34,37 @@ async function requestHandoff(path, body) {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(HANDOFF_TIMEOUT_MS),
     });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return typeof data?.code === "string" ? data.code : null;
+    return res.ok ? await res.json() : null;
   } catch {
     return null;
   }
+}
+
+async function requestHandoff(path, body) {
+  const data = await postHr(path, body);
+  return typeof data?.code === "string" ? data.code : null;
+}
+
+// One probe per signed-in account per page load: the role switcher mounts on
+// every staff page.
+const accessByAccount = new Map();
+
+/**
+ * The hiring persona ("hiring_manager" | "hr" | "finance") the signed-in
+ * account can enter the hiring portal as, or null. `accountKey` identifies
+ * the account for caching.
+ */
+export function hiringAccess(accountKey) {
+  const accessToken = getAccessToken();
+  if (!accountKey || !accessToken) return Promise.resolve(null);
+  let pending = accessByAccount.get(accountKey);
+  if (!pending) {
+    pending = postHr("/auth/handoff/access", { accessToken }).then((data) =>
+      typeof data?.persona === "string" ? data.persona : null,
+    );
+    accessByAccount.set(accountKey, pending);
+  }
+  return pending;
 }
 
 /** Hand-off code for the account signed in here, or null when it is not hiring staff. */

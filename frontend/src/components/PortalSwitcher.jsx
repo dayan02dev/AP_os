@@ -6,11 +6,14 @@
 //
 // Lists every staff portal this account can reach; the current one is marked
 // active. Renders nothing when the account can reach fewer than two portals.
+// The hiring portal (hiring.artpark.in) is listed when the HR service says
+// this account is hiring staff; choosing it hands the session over there.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.jsx";
 import { JURY_PORTAL_ENABLED } from "../lib/landing.js";
+import { hiringAccess, hiringHandoffForSession, openHiringPortal } from "../lib/hiringPortal.js";
 
 const ALL_PORTALS = [
   { key: "leadership", label: "Leadership", to: "/leadership" },
@@ -22,19 +25,46 @@ const ALL_PORTALS = [
 // Jury entry hidden while the Jury Portal is closed for this round.
 const PORTALS = ALL_PORTALS.filter((p) => p.key !== "jury" || JURY_PORTAL_ENABLED);
 
+const HIRING_LABELS = { hiring_manager: "Hiring Manager", hr: "HR", finance: "Finance" };
+
 export default function PortalSwitcher({ current }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
+  const [hiringPersona, setHiringPersona] = useState(null);
+  const [leaving, setLeaving] = useState(false);
+
+  const accountKey = user?.id || user?.email;
+  useEffect(() => {
+    let live = true;
+    hiringAccess(accountKey).then((persona) => {
+      if (live) setHiringPersona(persona);
+    });
+    return () => {
+      live = false;
+    };
+  }, [accountKey]);
 
   const roles = user?.roles || [];
   // Portals this account can reach: any role it holds, plus the current portal.
   const options = PORTALS.filter((p) => p.key === current || roles.includes(p.key));
+  if (hiringPersona) {
+    options.push({ key: "hiring", label: HIRING_LABELS[hiringPersona] || "Hiring", external: true });
+  }
   if (options.length < 2) return null; // nowhere to switch — hide entirely
 
-  const go = (p) => {
+  const go = async (p) => {
     setOpen(false);
-    if (p.key !== current) navigate(p.to);
+    if (p.key === current) return;
+    if (!p.external) {
+      navigate(p.to);
+      return;
+    }
+    if (leaving) return;
+    setLeaving(true);
+    const code = await hiringHandoffForSession();
+    if (code) openHiringPortal(code);
+    else setLeaving(false);
   };
 
   return (
