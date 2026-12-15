@@ -92,16 +92,20 @@ export function AuthProvider({ children }) {
   const setPassword = useCallback(async (password) => {
     setError(null);
     await auth.setPassword(password);
-    // Refresh /me so the password_set flag updates immediately — callers
-    // that route based on it (e.g. SetPasswordPage redirecting to /apply)
-    // shouldn't see a stale `false` for the rest of the session.
+    // Supabase revokes every session of the account when its password
+    // changes, including the one that just set it — sign in again with the
+    // new password so this tab keeps a live session. Then refresh /me so the
+    // password_set flag updates immediately — callers that route based on it
+    // (e.g. SetPasswordPage redirecting to /apply) shouldn't see a stale
+    // `false` for the rest of the session.
     try {
+      if (user?.email) await auth.signInWithPassword(user.email, password);
       const me = await auth.getMe();
       setUser(me);
     } catch (err) {
       setError(err);
     }
-  }, []);
+  }, [user]);
 
   const signOut = useCallback(async () => {
     await auth.logout();

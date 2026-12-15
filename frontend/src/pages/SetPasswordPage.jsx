@@ -10,6 +10,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../lib/api.js";
 import { landingPathFor } from "../lib/landing.js";
+import { hiringHandoffForSession, openHiringPortal } from "../lib/hiringPortal.js";
 import { useAuth } from "../hooks/useAuth.jsx";
 import { useToast } from "../hooks/useToast.jsx";
 import { checkPasswordRules, isPasswordValid } from "../validators.jsx";
@@ -68,6 +69,15 @@ export default function SetPasswordPage() {
           nextParam === "/apply-sip");
       const target =
         roleTarget === "/apply" && safeApplyNext ? nextParam : roleTarget;
+      // Hiring staff (HR, TIR hiring managers) with no other destination here
+      // continue to the hiring portal, already signed in.
+      if (!nextParam && target === "/apply") {
+        const handoff = await hiringHandoffForSession();
+        if (handoff) {
+          openHiringPortal(handoff);
+          return;
+        }
+      }
       navigate(target, { replace: true });
     } catch (err) {
       if (err instanceof ApiError && err.status === 422) {

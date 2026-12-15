@@ -11,6 +11,7 @@ import { ApiError } from "../lib/api.js";
 import * as authApi from "../lib/auth.js";
 import { canOpenNext, isApplyHiddenFor, landingPathFor } from "../lib/landing.js";
 import { founderApi } from "../lib/founderApi.js";
+import { hiringHandoffForSession, openHiringPortal } from "../lib/hiringPortal.js";
 import { useAuth } from "../hooks/useAuth.jsx";
 import { useToast } from "../hooks/useToast.jsx";
 import { usePageTheme } from "../hooks/usePageTheme.jsx";
@@ -127,6 +128,15 @@ export default function VerifyPage() {
               !(isApplyHiddenFor(roles) && nextParam.startsWith("/apply")) &&
               canOpenNext(roles, nextParam);
             target = honourNext ? nextParam : applicantTarget;
+            // Hiring staff (HR, TIR hiring managers) with no other destination
+            // here continue to the hiring portal, already signed in.
+            if (!nextParam && target === defaultHome) {
+              const handoff = await hiringHandoffForSession();
+              if (handoff) {
+                openHiringPortal(handoff);
+                return;
+              }
+            }
           }
         }
         navigate(target, { replace: true });
