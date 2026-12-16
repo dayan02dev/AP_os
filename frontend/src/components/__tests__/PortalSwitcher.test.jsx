@@ -62,6 +62,31 @@ describe("PortalSwitcher — hiring portal", () => {
     expect(screen.queryByText("Hiring Manager")).toBeNull();
   });
 
+  it("a failed hand-off still opens the hiring portal (its own sign-in)", async () => {
+    hiringPersona = "hiring_manager";
+    hiringHandoffForSession.mockResolvedValue(null);
+    openHiringPortal.mockClear();
+    currentUser = { id: "u-fail", roles: ["leadership", "admin"] };
+    renderSwitcher("admin");
+    fireEvent.click(screen.getByRole("button", { name: /switch role/i }));
+    fireEvent.click(await screen.findByText("Hiring Manager"));
+    await waitFor(() => expect(openHiringPortal).toHaveBeenCalledWith(null));
+  });
+
+  it("asks again on open when the first probe had no answer", async () => {
+    hiringPersona = null;
+    currentUser = { id: "u-late", roles: ["leadership", "reviewer"] };
+    renderSwitcher("reviewer");
+    const toggle = screen.getByRole("button", { name: /switch role/i });
+    fireEvent.click(toggle);
+    await waitFor(() => expect(screen.getByText("Leadership")).toBeTruthy());
+    expect(screen.queryByText("Hiring Manager")).toBeNull();
+    fireEvent.click(toggle); // close
+    hiringPersona = "hiring_manager";
+    fireEvent.click(toggle); // reopen → asks again
+    expect(await screen.findByText("Hiring Manager")).toBeTruthy();
+  });
+
   it("a single apply role plus hiring access still shows the switcher", async () => {
     hiringPersona = "hiring_manager";
     currentUser = { id: "u-solo", roles: ["reviewer"] };

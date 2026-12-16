@@ -8,7 +8,7 @@
 // URL. Any failure (not staff, HR service down) returns null and the normal
 // apply routing carries on.
 
-import { getAccessToken } from "./session.js";
+import { getAccessToken, refreshSession } from "./session.js";
 
 const HANDOFF_TIMEOUT_MS = 8000;
 
@@ -23,9 +23,10 @@ function hiringPortalUrl() {
   return (configured || "https://hiring.artpark.in").replace(/\/+$/, "");
 }
 
+/** `{ status, data }`; status 0 when the HR service could not be reached. */
 async function postHr(path, body) {
   const base = hrApiBase();
-  if (!base) return null;
+  if (!base) return { status: 0, data: null };
   try {
     const res = await fetch(`${base}${path}`, {
       method: "POST",
@@ -34,20 +35,36 @@ async function postHr(path, body) {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(HANDOFF_TIMEOUT_MS),
     });
-    return res.ok ? await res.json() : null;
+    return { status: res.status, data: res.ok ? await res.json() : null };
   } catch {
-    return null;
+    return { status: 0, data: null };
   }
 }
 
-async function requestHandoff(path, body) {
-  const data = await postHr(path, body);
-  return typeof data?.code === "string" ? data.code : null;
+/**
+ * POST the signed-in identity's access token. The stored token may have
+ * expired (it lives an hour), so a 401 refreshes it once and retries.
+ */
+async function postWithIdentity(path) {
+  const accessToken = getAccessToken();
+  if (!accessToken) return { status: 401, data: null };
+  const first = await postHr(path, { accessToken });
+  if (first.status !== 401) return first;
+  try {
+    const refreshed = await refreshSession();
+    return await postHr(path, { accessToken: refreshed.access_token });
+  } catch {
+    return first;
+  }
 }
 
-// One probe per signed-in account per page load: the role switcher mounts on
-// every staff page.
+const codeFrom = ({ data }) => (typeof data?.code === "string" ? data.code : null);
+
+// Settled answers per signed-in account (persona, or null for "no access").
+// Only a definite answer (200 / 403) is kept; a timeout, 5xx or 429 is asked
+// again next time.
 const accessByAccount = new Map();
+const inFlight = new Map();
 
 /**
  * The hiring persona ("hiring_manager" | "hr" | "finance") the signed-in
@@ -55,33 +72,46 @@ const accessByAccount = new Map();
  * the account for caching.
  */
 export function hiringAccess(accountKey) {
-  const accessToken = getAccessToken();
-  if (!accountKey || !accessToken) return Promise.resolve(null);
-  let pending = accessByAccount.get(accountKey);
+  if (!accountKey) return Promise.resolve(null);
+  if (accessByAccount.has(accountKey)) return Promise.resolve(accessByAccount.get(accountKey));
+  let pending = inFlight.get(accountKey);
   if (!pending) {
-    pending = postHr("/auth/handoff/access", { accessToken }).then((data) =>
-      typeof data?.persona === "string" ? data.persona : null,
-    );
-    accessByAccount.set(accountKey, pending);
+    pending = postWithIdentity("/auth/handoff/access")
+      .then(({ status, data }) => {
+        const persona = typeof data?.persona === "string" ? data.persona : null;
+        if (status === 200 || status === 403) accessByAccount.set(accountKey, persona);
+        return persona;
+      })
+      .finally(() => inFlight.delete(accountKey));
+    inFlight.set(accountKey, pending);
   }
   return pending;
 }
 
 /** Hand-off code for the account signed in here, or null when it is not hiring staff. */
-export function hiringHandoffForSession() {
-  const accessToken = getAccessToken();
-  return accessToken ? requestHandoff("/auth/handoff", { accessToken }) : Promise.resolve(null);
+export async function hiringHandoffForSession() {
+  return codeFrom(await postWithIdentity("/auth/handoff"));
 }
 
 /**
  * Hand-off code for an email + password this sign-in refused: it may be an
  * HR-issued hiring-staff password, which keeps working under single login.
  */
-export function hiringHandoffForPassword(email, password) {
-  return requestHandoff("/auth/handoff/password", { email, password });
+export async function hiringHandoffForPassword(email, password) {
+  return codeFrom(await postHr("/auth/handoff/password", { email, password }));
 }
 
-/** Leave for the hiring portal, which redeems the code. */
+/**
+ * Leave for the hiring portal. With a code the portal redeems it; without one
+ * (the hand-off failed) it opens on its own sign-in, or the session it holds.
+ */
 export function openHiringPortal(code) {
-  window.location.assign(`${hiringPortalUrl()}/#handoff=${encodeURIComponent(code)}`);
+  const base = hiringPortalUrl();
+  window.location.assign(code ? `${base}/#handoff=${encodeURIComponent(code)}` : `${base}/`);
+}
+
+/** Test-only: forget cached access answers. */
+export function _resetHiringAccessForTests() {
+  accessByAccount.clear();
+  inFlight.clear();
 }
