@@ -13,6 +13,11 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../lib/api.js";
 import { canOpenNext, isApplyHiddenFor, landingPathFor } from "../lib/landing.js";
 import { founderApi } from "../lib/founderApi.js";
+import {
+  hiringHandoffForPassword,
+  hiringHandoffForSession,
+  openHiringPortal,
+} from "../lib/hiringPortal.js";
 import { useAuth } from "../hooks/useAuth.jsx";
 import { useToast } from "../hooks/useToast.jsx";
 import { usePageTheme } from "../hooks/usePageTheme.jsx";
@@ -79,6 +84,15 @@ export default function SignInPage() {
           /* not a founder — keep /apply(-sip) */
         }
       }
+      // Hiring staff (HR, TIR hiring managers) with no other destination here
+      // continue to the hiring portal, already signed in.
+      if (!nextParam && target === (isSip ? "/apply-sip" : "/apply")) {
+        const code = await hiringHandoffForSession();
+        if (code) {
+          openHiringPortal(code);
+          return;
+        }
+      }
       const nextAllowedByRole =
         nextParam &&
         (nextParam.startsWith("/apply/") ||
@@ -94,6 +108,13 @@ export default function SignInPage() {
       navigate(nextAllowedByRole ? nextParam : target, { replace: true });
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
+        // Not this identity's password — it may be an HR-issued hiring-staff
+        // password, which keeps working under single login.
+        const code = await hiringHandoffForPassword(trimmedEmail, password);
+        if (code) {
+          openHiringPortal(code);
+          return;
+        }
         setLocalError(
           "Invalid email or password. New here? Use the 6-digit code option.",
         );
