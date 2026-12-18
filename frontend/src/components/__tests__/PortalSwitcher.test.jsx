@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 let currentUser = null;
 vi.mock("../../hooks/useAuth.jsx", () => ({ useAuth: () => ({ user: currentUser }) }));
@@ -23,6 +23,10 @@ const renderSwitcher = (current) =>
       <PortalSwitcher current={current} />
     </MemoryRouter>,
   );
+
+function Where() {
+  return <div data-testid="where">{useLocation().pathname}</div>;
+}
 
 describe("PortalSwitcher — Jury Portal closed for this round", () => {
   it("never lists the Jury entry, even for a jury-role account", () => {
@@ -93,5 +97,41 @@ describe("PortalSwitcher — hiring portal", () => {
     renderSwitcher("reviewer");
     fireEvent.click(await screen.findByRole("button", { name: /switch role/i }));
     expect(await screen.findByText("Hiring Manager")).toBeTruthy();
+  });
+});
+
+describe("PortalSwitcher — Tender Admin", () => {
+  it("lists Tender Admin for a tender_admin account and opens /tender-admin", async () => {
+    hiringPersona = null;
+    currentUser = { id: "u-nirav", roles: ["leadership", "reviewer", "admin", "tender_admin"] };
+    render(
+      <MemoryRouter initialEntries={["/leadership"]}>
+        <PortalSwitcher current="leadership" />
+        <Routes>
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /switch role/i }));
+    fireEvent.click(await screen.findByText("Tender Admin"));
+    expect(screen.getByTestId("where").textContent).toBe("/tender-admin");
+  });
+
+  it("a tender admin with one other portal can switch from the tender-admin header", () => {
+    hiringPersona = null;
+    currentUser = { id: "u-ta", roles: ["reviewer", "tender_admin"] };
+    renderSwitcher("tender_admin");
+    fireEvent.click(screen.getByRole("button", { name: /switch role/i }));
+    expect(screen.getByText("Reviewer")).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /tender admin/i }).textContent).toContain("✓");
+  });
+
+  it("no Tender Admin entry without the role", () => {
+    hiringPersona = null;
+    currentUser = { id: "u-lead", roles: ["leadership", "reviewer", "admin"] };
+    renderSwitcher("leadership");
+    fireEvent.click(screen.getByRole("button", { name: /switch role/i }));
+    expect(screen.getByText("Admin")).toBeTruthy();
+    expect(screen.queryByText("Tender Admin")).toBeNull();
   });
 });

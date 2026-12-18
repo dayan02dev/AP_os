@@ -64,6 +64,8 @@ export const ROLE_CAPABILITIES = Object.freeze({
     "manage_ic_documents",
     "generate_vip_memo",
   ]),
+  tender_admin: new Set(["manage_tenders", "review_vendors"]),
+  vendor: new Set(["vendor_self"]),
 });
 
 export function capabilitiesFor(roles) {

@@ -1,8 +1,9 @@
 // PortalSwitcher — the constant "SWITCH ROLE" button + dropdown shared by the
-// Leadership, Reviewer and Admin portal topbars so the switcher looks and
-// behaves identically everywhere (the leadership-page styling is the
-// reference). Self-contained inline styles (no portal-scoped CSS) so it renders
-// the same under .adm-portal / .rv-portal / the leadership shell.
+// Leadership, Reviewer, Admin, Tender Admin and vendor portal topbars so the
+// switcher looks and behaves identically everywhere (the leadership-page
+// styling is the reference). Self-contained inline styles (no portal-scoped
+// CSS) so it renders the same under .adm-portal / .rv-portal / .tp-root / the
+// leadership shell.
 //
 // Lists every staff portal this account can reach; the current one is marked
 // active. Renders nothing when the account can reach fewer than two portals.
@@ -25,7 +26,9 @@ const ALL_PORTALS = [
   { key: "reviewer", label: "Reviewer", to: "/reviewer" },
   { key: "jury", label: "Jury Member", to: "/jury" },
   { key: "admin", label: "Admin", to: "/admin" },
+  { key: "tender_admin", label: "Tender Admin", to: "/tender-admin" },
   { key: "founder", label: "Founder", to: "/founder" },
+  { key: "vendor", label: "Vendor", to: "/vendor" },
 ];
 // Jury entry hidden while the Jury Portal is closed for this round.
 const PORTALS = ALL_PORTALS.filter((p) => p.key !== "jury" || JURY_PORTAL_ENABLED);

@@ -6,10 +6,12 @@ import { hasCapability } from "./rbac.js";
 // applicant wizard.
 //
 // Priority (highest first):
-//   leadership → /leadership      (the day-to-day dashboard)
-//   admin      → /admin           (reached via the Switch button on /leadership)
-//   reviewer   → /reviewer       (Reviewer Portal v2 dashboard)
-//   jury       → /jury           (ONLY while JURY_PORTAL_ENABLED)
+//   leadership   → /leadership    (the day-to-day dashboard)
+//   admin        → /admin         (reached via the Switch button on /leadership)
+//   reviewer     → /reviewer      (Reviewer Portal v2 dashboard)
+//   jury         → /jury          (ONLY while JURY_PORTAL_ENABLED)
+//   tender_admin → /tender-admin  (Tender Admin portal)
+//   vendor       → /vendor        (tender vendor portal)
 //   mentor / applicant / none → /apply
 
 // The Jury Portal is switched off for the 2026 round — there was no jury;
@@ -26,6 +28,8 @@ export function landingPathFor(roles) {
   if (r.includes("admin")) return "/admin";
   if (r.includes("reviewer")) return "/reviewer";
   if (JURY_PORTAL_ENABLED && r.includes("jury")) return "/jury";
+  if (r.includes("tender_admin")) return "/tender-admin";
+  if (r.includes("vendor")) return "/vendor";
   return "/apply";
 }
 
@@ -45,5 +49,7 @@ export function canOpenNext(roles, next) {
   if (next.startsWith("/admin/users")) return hasCapability(roles, "manage_users");
   if (next.startsWith("/admin/")) return hasCapability(roles, "view_all_apps");
   if (next.startsWith("/reviewer/")) return hasCapability(roles, "view_assigned_apps");
+  if (next.startsWith("/tender-admin")) return hasCapability(roles, "manage_tenders");
+  if (next.startsWith("/vendor")) return hasCapability(roles, "vendor_self");
   return true;
 }

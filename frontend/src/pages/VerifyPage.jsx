@@ -124,7 +124,9 @@ export default function VerifyPage() {
                 nextParam.startsWith("/founder") ||
                 nextParam.startsWith("/admin/") ||
                 nextParam.startsWith("/leadership") ||
-                nextParam.startsWith("/reviewer/")) &&
+                nextParam.startsWith("/reviewer/") ||
+                nextParam.startsWith("/tender-admin") ||
+                nextParam.startsWith("/vendor")) &&
               !(isApplyHiddenFor(roles) && nextParam.startsWith("/apply")) &&
               canOpenNext(roles, nextParam);
             target = honourNext ? nextParam : applicantTarget;

@@ -22,6 +22,10 @@
 //   /apply/review          pre-submission review
 //   /apply/submitted       post-submit receipt
 //   /apply/set-password    first-time password setup / reset
+//   /vendor                vendor portal (vendor role): status, open tenders, bids
+//   /vendor/tenders/:id    one tender + the vendor's bid
+//   /tender-admin          Tender Admin portal (manage_tenders): overview + tabs
+//   /tender-admin/tenders/new, /tender-admin/tenders/:id, /tender-admin/vendors/:id
 
 import { Route, Routes, Navigate } from "react-router-dom";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
@@ -47,6 +51,12 @@ import FounderPortal from "./pages/founder/FounderPortal.jsx";
 import AdminPortal from "./pages/admin/platform/AdminPortal.jsx";
 import LeadershipDashboard from "./pages/leadership/LeadershipDashboard.jsx";
 import ReviewApplicationPage from "./pages/leadership/ReviewApplicationPage.jsx";
+import VendorDashboard, { VendorNotRegistered } from "./pages/tenders/VendorDashboard.jsx";
+import VendorTenderPage from "./pages/tenders/VendorTenderPage.jsx";
+import TenderAdminHome from "./pages/tenders/TenderAdminHome.jsx";
+import TenderNewPage from "./pages/tenders/TenderNewPage.jsx";
+import TenderEditPage from "./pages/tenders/TenderEditPage.jsx";
+import VendorDetailPage from "./pages/tenders/VendorDetailPage.jsx";
 import { useAuth } from "./hooks/useAuth.jsx";
 import { isApplyHiddenFor, landingPathFor, JURY_PORTAL_ENABLED } from "./lib/landing.js";
 import { hasCapability } from "./lib/rbac.js";
@@ -226,6 +236,35 @@ function FounderRoute({ tab }) {
       <FounderPortal tab={tab} />
     </ProtectedRoute>
   );
+}
+
+// Capability gate for /tender-admin/*. ProtectedRoute enforces auth; this
+// layer enforces `manage_tenders` (tender_admin role).
+function TenderAdminRoute({ children }) {
+  const { user } = useAuth();
+  const roles = user?.roles || [];
+  if (!hasCapability(roles, "manage_tenders")) {
+    return (
+      <div style={{ padding: 40, fontFamily: "system-ui" }}>
+        <h1>Access denied — tender admin role required</h1>
+        <p>
+          You need the <code>tender_admin</code> role to view this page.
+        </p>
+        <p>
+          Your roles: <code>{roles.join(", ") || "(none)"}</code>
+        </p>
+      </div>
+    );
+  }
+  return children;
+}
+
+// Gate for /vendor/*: vendor accounts (`vendor_self`). Any other signed-in
+// account is pointed at the vendor registration on the website.
+function VendorRoute({ children }) {
+  const { user } = useAuth();
+  if (!hasCapability(user?.roles || [], "vendor_self")) return <VendorNotRegistered />;
+  return children;
 }
 
 const SECTION_SLUGS = [
@@ -493,6 +532,70 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute>
             <JuryRoute tab="eval" />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Tender portal. Vendors register on www.artpark.in/tenders and land on
+          /vendor; the website's "Submit a bid" deep-links /vendor/tenders/:id.
+          Tender Admin is reached from SWITCH ROLE. */}
+      <Route
+        path="/vendor"
+        element={
+          <ProtectedRoute>
+            <VendorRoute>
+              <VendorDashboard />
+            </VendorRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/vendor/tenders/:id"
+        element={
+          <ProtectedRoute>
+            <VendorRoute>
+              <VendorTenderPage />
+            </VendorRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/tender-admin"
+        element={
+          <ProtectedRoute>
+            <TenderAdminRoute>
+              <TenderAdminHome />
+            </TenderAdminRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/tender-admin/tenders/new"
+        element={
+          <ProtectedRoute>
+            <TenderAdminRoute>
+              <TenderNewPage />
+            </TenderAdminRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/tender-admin/tenders/:id"
+        element={
+          <ProtectedRoute>
+            <TenderAdminRoute>
+              <TenderEditPage />
+            </TenderAdminRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/tender-admin/vendors/:id"
+        element={
+          <ProtectedRoute>
+            <TenderAdminRoute>
+              <VendorDetailPage />
+            </TenderAdminRoute>
           </ProtectedRoute>
         }
       />
