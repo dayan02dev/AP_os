@@ -1,10 +1,13 @@
-// The vendor's own registration, editable while it is pending or rejected
-// (PUT /vendor/me). Saving a rejected registration sends it back for review.
-// KYC files upload straight to storage as soon as they are chosen.
+// The vendor's own registration: first-time registration on the sign-up page
+// (no `vendor`: POST /vendor/register, with the account password), or edits
+// while it is pending or rejected (PUT /vendor/me). Saving a rejected
+// registration sends it back for review. KYC files upload straight to storage
+// as soon as they are chosen.
 
 import { useState } from "react";
 import { vendorApi } from "../../lib/tendersApi.js";
 import { errMessage, fieldErrors, fmtBytes } from "../../lib/tenderFormat.js";
+import { checkPasswordRules, isPasswordValid } from "../../validators.jsx";
 import { Banner, Field, FilePick } from "./ui.jsx";
 import { DECLARATIONS, DOC_KINDS, VENDOR_SECTIONS, formToVendorIn, vendorToForm } from "./vendorFields.js";
 
@@ -49,11 +52,13 @@ function Control({ id, field, value, invalid, onChange }) {
 
 export default function VendorProfileForm({ vendor, onSaved, onCancel }) {
   const [form, setForm] = useState(() => vendorToForm(vendor));
+  const [password, setPassword] = useState({ pw1: "", pw2: "" });
   const [errors, setErrors] = useState({});
   const [uploading, setUploading] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
-  const resubmit = vendor.status === "rejected";
+  const registering = !vendor;
+  const resubmit = vendor?.status === "rejected";
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const setTurnover = (i, key, value) =>
@@ -91,6 +96,13 @@ export default function VendorProfileForm({ vendor, onSaved, onCancel }) {
     e.preventDefault();
     setError(null);
     const { body, errors: found } = formToVendorIn(form);
+    if (registering) {
+      if (!isPasswordValid(password.pw1)) {
+        found.password = "Use at least 8 characters, with an uppercase letter, a number and a symbol.";
+      } else if (password.pw1 !== password.pw2) {
+        found.password2 = "The passwords don't match.";
+      }
+    }
     setErrors(found);
     if (Object.keys(found).length) {
       setError("Some details need attention. See the highlighted fields.");
@@ -98,8 +110,13 @@ export default function VendorProfileForm({ vendor, onSaved, onCancel }) {
     }
     setSaving(true);
     try {
-      await vendorApi.update(body);
-      onSaved(resubmit);
+      if (registering) {
+        await vendorApi.register({ ...body, password: password.pw1 });
+        onSaved(password.pw1);
+      } else {
+        await vendorApi.update(body);
+        onSaved(resubmit);
+      }
     } catch (err) {
       const serverFields = fieldErrors(err);
       if (Object.keys(serverFields).length) setErrors(serverFields);
@@ -224,10 +241,56 @@ export default function VendorProfileForm({ vendor, onSaved, onCancel }) {
         ))}
       </fieldset>
 
+      {registering && (
+        <fieldset className="tp-fieldset">
+          <legend className="tp-legend">Your sign-in password</legend>
+          <p className="tp-hint">You'll sign in to ARTPARK with your email and this password.</p>
+          <div className="tp-grid">
+            <Field id="vf-password" label="Password" required error={errors.password}>
+              <input
+                id="vf-password"
+                type="password"
+                className="tp-input"
+                autoComplete="new-password"
+                value={password.pw1}
+                aria-invalid={!!errors.password || undefined}
+                onChange={(e) => setPassword((p) => ({ ...p, pw1: e.target.value }))}
+              />
+            </Field>
+            <Field id="vf-password2" label="Confirm password" required error={errors.password2}>
+              <input
+                id="vf-password2"
+                type="password"
+                className="tp-input"
+                autoComplete="new-password"
+                value={password.pw2}
+                aria-invalid={!!errors.password2 || undefined}
+                onChange={(e) => setPassword((p) => ({ ...p, pw2: e.target.value }))}
+              />
+            </Field>
+          </div>
+          <ul className="su-rules">
+            {checkPasswordRules(password.pw1).map((r) => (
+              <li key={r.id} className={r.passed ? "is-ok" : ""}>
+                {r.label}
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      )}
+
       {error && <Banner tone="error">{error}</Banner>}
       <div className="tp-actions">
         <button type="submit" className="tp-btn is-blue" disabled={saving || !!uploading}>
-          {saving ? "Saving…" : resubmit ? "Resubmit for review" : "Save changes"}
+          {saving
+            ? registering
+              ? "Submitting…"
+              : "Saving…"
+            : registering
+              ? "Submit registration"
+              : resubmit
+                ? "Resubmit for review"
+                : "Save changes"}
         </button>
         {onCancel && (
           <button type="button" className="tp-btn is-ghost" onClick={onCancel} disabled={saving}>

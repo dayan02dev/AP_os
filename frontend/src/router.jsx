@@ -536,7 +536,7 @@ export default function AppRoutes() {
         }
       />
 
-      {/* Tender portal. Vendors register on www.artpark.in/tenders and land on
+      {/* Tender portal. Vendors register on /apply/signup?as=vendor and land on
           /vendor; the website's "Submit a bid" deep-links /vendor/tenders/:id.
           Tender Admin is reached from SWITCH ROLE. */}
       <Route

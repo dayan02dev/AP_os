@@ -5,7 +5,7 @@
 // +05:30.
 
 export const PUBLIC_TENDERS_URL = "https://www.artpark.in/tenders";
-export const VENDOR_REGISTER_URL = "https://www.artpark.in/tenders/register";
+export const VENDOR_REGISTER_URL = "/apply/signup?as=vendor";
 
 // The website's stage track, phase 0–4.
 export const STAGES = [

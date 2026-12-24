@@ -12,11 +12,19 @@ import { clearSession, saveSession } from "./session.js";
  * (signup) so the handle_new_user() trigger can stamp profiles.track. For
  * existing users the field is ignored — track is locked once set. Pass
  * "tir" or "sip"; null/undefined falls back to the backend default ("tir").
+ * "careers" and "vendor" are portals rather than application tracks: they go
+ * as `app`, which the TIR / VIP intake-closed gates don't apply to.
  */
 export async function requestOtp(email, track) {
   const body = { email };
   if (track === "tir" || track === "sip") body.track = track;
+  else if (track === "careers" || track === "vendor") body.app = track;
   return api.post("/auth/request-otp", body);
+}
+
+/** Which application tracks accept new accounts: `{ tir_open, sip_open }`. */
+export async function signupOptions() {
+  return api.get("/auth/signup-options");
 }
 
 /**

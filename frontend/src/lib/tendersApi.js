@@ -51,7 +51,7 @@ async function putFile(signedUrl, file, mime) {
 const withStatus = (path, status) => (status ? `${path}?status=${enc(status)}` : path);
 
 export const vendorApi = {
-  // Called by the website's registration flow (www.artpark.in/tenders/register).
+  // Called by the Vendor option of the sign-up page (/apply/signup?as=vendor).
   register: (body) => api.post("/vendor/register", body),
 
   me: () => api.get("/vendor/me"),

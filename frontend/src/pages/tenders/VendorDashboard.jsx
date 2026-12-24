@@ -34,12 +34,12 @@ export function VendorNotRegistered() {
             Register as a <span className="tt">vendor</span>
           </>
         }
-        lede="This account isn't registered as an ARTPARK vendor. Register on the ARTPARK website; once a tender admin approves you, sign in here to see open tenders and bid."
+        lede="This account isn't registered as an ARTPARK vendor. Register on the sign-up page; once a tender admin approves you, sign in here to see open tenders and bid."
       />
       <div className="tp-actions tp-center">
-        <a className="tp-btn" href={VENDOR_REGISTER_URL}>
+        <Link className="tp-btn" to={VENDOR_REGISTER_URL}>
           Register as a vendor <span aria-hidden="true">→</span>
-        </a>
+        </Link>
         <a className="tp-link" href={PUBLIC_TENDERS_URL}>
           See all tenders ↗
         </a>
