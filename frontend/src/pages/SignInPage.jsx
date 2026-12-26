@@ -23,6 +23,14 @@ import { useToast } from "../hooks/useToast.jsx";
 import { usePageTheme } from "../hooks/usePageTheme.jsx";
 import "../styles/auth.css";
 
+const WHO = [
+  ["Innovator", "/signup/prog-soldering.jpg"],
+  ["Startup", "/signup/startup-lab.jpg"],
+  ["Careers", "/signup/team-painted-white.jpg"],
+  ["Vendor", "/signup/vendor-expo.jpg"],
+  ["ARTPARK team", "/signup/artpark-team.jpg"],
+];
+
 export default function SignInPage() {
   const { requestOtp, signInWithPassword } = useAuth();
   const { push } = useToast();
@@ -180,12 +188,17 @@ export default function SignInPage() {
             <span className="ap-auth-eyebrow">Sign in · Email + password</span>
           </div>
           <h1 className="ap-auth-title">
-            One Sign-on for{" "}
-            <span className="tt">startups, innovators and reviewers</span>
+            One sign-in for <span className="tt">all of these.</span>
           </h1>
-          <p className="ap-auth-lede">
-            Enter your email and password to pick up where you left off.
-          </p>
+          {/* Illustrative only: the account's roles decide where sign-in lands. */}
+          <div className="ap-auth-whos" aria-label="Innovator, Startup, Careers, Vendor, ARTPARK team">
+            {WHO.map(([label, img]) => (
+              <figure key={label} className="ap-auth-who">
+                <img src={img} alt="" loading="lazy" />
+                <figcaption>{label}</figcaption>
+              </figure>
+            ))}
+          </div>
 
           <form className="ap-auth-form" onSubmit={onPasswordSubmit}>
             <input
