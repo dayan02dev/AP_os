@@ -69,42 +69,6 @@
 }
 .ap-auth-title .tt { color: var(--accent); }
 
-/* Sign-in role strip: who this one sign-in serves (not clickable). */
-.ap-auth-whos {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 14px;
-  margin: 36px 0 8px;
-}
-.ap-auth-who {
-  margin: 0;
-  text-align: center;
-  min-width: 0;
-  flex: 0 0 calc((100% - 4 * 14px) / 5);
-}
-.ap-auth-who img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  pointer-events: none;
-  user-select: none;
-}
-.ap-auth-who figcaption {
-  margin-top: 8px;
-  font: 600 12px var(--font-body);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-/* Phones: 3 + 2, centred, so all five stay above the form. */
-@media (max-width: 600px) {
-  .ap-auth-whos { gap: 12px 10px; margin-top: 28px; }
-  .ap-auth-who { flex-basis: calc((100% - 2 * 10px) / 3); }
-  .ap-auth-who figcaption { margin-top: 6px; font-size: 10.5px; letter-spacing: 0.08em; }
-}
-
 .ap-auth-lede {
   max-width: 680px;
   margin: 22px auto 0;

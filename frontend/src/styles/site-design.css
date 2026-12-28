@@ -1,0 +1,723 @@
+/* ARTPARK website design system, scoped to .apx (sign-in / sign-up pages).
+   Generated from the design files artpark-signin.html + artpark-signup.html: unused rules purged, every selector prefixed with .apx. */
+
+/* Isolation: undo the app-wide rules the website design doesn't have
+   (styles.css / colors_and_type.css set border-box sizing and an inline-block
+   .eyebrow), so these pages render as the design does. */
+.apx *, .apx *::before, .apx *::after { box-sizing: revert; }
+.apx .eyebrow { display: revert; line-height: revert; }
+.apx .eyebrow-rule::before { margin-right: 0; }
+.apx .arrow { margin-left: 0; display: revert; font-family: revert; font-weight: revert; }
+/* The design's body rule, on the page root. */
+.apx {
+  font-family: var(--font-body);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ---- colors_and_type.css ---- */
+/* ============================================================
+   ARTPARK Programs · Colors + Type tokens
+   Source of truth: apply.artpark.info (production :root)
+   ============================================================ */
+
+.apx {
+  /* ---------- Brand color ---------- */
+  --artblue:        #3213b7;  /* primary brand purple — buttons, links, emphasis */
+  --artblue-deep:   #1f0a8a;  /* darker purple — hover, depth */
+  --artlight:       #aafcf0;  /* mint cyan — text-highlight bg, stat numerals */
+  --artblack:       #242424;  /* near-black */  /* off-white surface */
+
+  /* ---------- Semantic accents ---------- */
+  --accent-coral:   #FF5A5F;  /* cons / negative */  /* warnings */  /* pros / positive */  /* SIP secondary purple */
+
+  /* ---------- Ink (text) ---------- */
+  --ink:            #242424;  /* primary text */
+  --ink-soft:       #4a4a52;  /* secondary text */
+  --ink-dim:        #8a8a92;  /* muted / eyebrow */
+
+  /* ---------- Lines ---------- */
+  --line:           #e3e3e8;  /* subtle dividers */
+  --line-strong:    #c8c8d0;  /* stronger borders */
+
+  /* ---------- Surfaces ---------- */
+  --paper:          #ffffff;  /* page background */
+  --paper-soft:     #f6f6f8;  /* section background */
+
+  /* ---------- Type families ---------- */
+  --font-display: "Trebuchet MS", "Lucida Grande", Tahoma, sans-serif;
+  --font-body:    "Open Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+
+  /* ---------- Type scale (used across marketing + applicant) ---------- */
+  --t-eyebrow:    11px;   /* uppercase tracking, --ink-dim */   /* body default */
+  --t-h3:         28px;
+  --t-h2:         44px;
+  --t-h1:         72px;   /* hero — Trebuchet, bold */
+
+  --lh-tight:     1.08;
+  --lh-snug:      1.25;
+
+  /* ---------- Radii ---------- */
+  --r-sharp:      2px;    /* canonical — buttons, cards, inputs */  /* status dots only */
+
+  /* ---------- Spacing scale ---------- */
+
+  /* ---------- Layout ---------- */
+}
+
+/* ============================================================
+   Element defaults
+   ============================================================ */
+
+.apx { -webkit-text-size-adjust: 100%; }
+
+.apx h1, .apx h2, .apx h3 {
+  font-family: var(--font-display);
+  color: var(--ink);
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.apx h1 { font-size: var(--t-h1); line-height: var(--lh-tight); }
+.apx h2 { font-size: var(--t-h2); line-height: var(--lh-tight); }
+.apx h3 { font-size: var(--t-h3); line-height: var(--lh-snug); }
+
+.apx p { margin: 0; }
+
+.apx a {
+  color: var(--artblue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+}
+.apx a:hover { color: var(--artblue-deep); }
+
+/* ============================================================
+   Brand atoms
+   ============================================================ */
+
+.apx .eyebrow {
+  font-family: var(--font-body);
+  font-size: var(--t-eyebrow);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  font-weight: 600;
+}
+
+.apx .eyebrow-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.apx .eyebrow-rule::before {
+  content: "";
+  width: 56px; height: 2px;
+  background: var(--artblue);
+  display: inline-block;
+}
+
+/* Mint-cyan text highlight, applied to specific words/phrases */
+
+/* Purple link-style emphasis in headlines */
+
+/* Status dot */
+
+/* ============================================================
+   Buttons
+   ============================================================ */
+
+.apx .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border-radius: var(--r-sharp);
+  border: 1px solid transparent;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 150ms ease,
+              box-shadow 150ms ease,
+              background 150ms ease,
+              border-color 150ms ease,
+              color 150ms ease;
+}
+.apx .btn .arrow { display: inline-block; }
+
+.apx .btn-primary {
+  background: var(--artblue);
+  color: #fff;
+}
+.apx .btn-primary:hover {
+  background: var(--artblue-deep);
+  color: #fff;
+}
+
+.apx .btn-dark {
+  background: var(--artblack);
+  color: #fff;
+}
+.apx .btn-dark:hover { background: #000; }
+
+.apx .btn-ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.apx .btn-ghost:hover { border-color: var(--ink); }
+
+/* ============================================================
+   Cards / surfaces
+   ============================================================ */
+
+/* Section accent rules (pros/cons) */
+
+/* ============================================================
+   Inputs
+   ============================================================ */
+
+.apx .field {
+  width: 100%;
+  padding: 12px 14px;
+  font: inherit;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sharp);
+  color: var(--ink);
+}
+.apx .field:focus {
+  outline: none;
+  border-color: var(--artblue);
+  box-shadow: 0 0 0 3px rgba(50, 19, 183, 0.15);
+}
+
+/* ============================================================
+   Beta banner / dark strip
+   ============================================================ */
+
+/* ---- marketing.css ---- */
+/* Marketing kit · page-level layout that uses tokens from ../../colors_and_type.css */
+.apx .section { padding: 96px 0; }
+
+/* nav link reset */
+.apx .nav-link {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  text-decoration: none;
+}
+.apx .nav-link:hover { color: var(--artblue); }
+
+/* ====== beta bar ====== */
+
+/* ====== header ====== */
+.apx .site-header {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.apx .site-header-inner {
+  display: flex; align-items: center; gap: 24px;
+  padding: 16px 24px;
+  max-width: 1180px; margin: 0 auto;
+}
+.apx .site-header .logos { display: flex; align-items: center; gap: 16px; }
+.apx .site-header .logos img.iisc { height: 40px; }
+.apx .site-header .logos .rule { width: 1px; height: 32px; background: var(--line-strong); }
+.apx .site-header .logos img.artpark { height: 32px; }
+.apx .site-header .spacer { flex: 1; }
+.apx .site-header nav { display: flex; gap: 28px; align-items: center; }
+
+/* ====== hero ====== */
+
+/* ====== eyebrow rule (used by section headers) ====== */
+.apx .eyebrow-rule {
+  display: inline-flex; align-items: center; gap: 14px;
+  font-family: var(--font-body); font-weight: 600;
+  font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ink-dim);
+}
+.apx .eyebrow-rule::before { content: ""; width: 64px; height: 2px; background: var(--artblue); }
+.apx .section h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(36px, 5vw, 56px);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  margin-top: 16px;
+  text-wrap: balance;
+  max-width: 1000px;
+}
+
+/* ====== track cards ====== */
+
+/* arrow connectors between tracks */
+
+/* ====== countdown ====== */
+
+/* ====== compare table ====== */
+
+/* ====== pros / cons ====== */
+
+/* ====== waitlist ====== */
+
+/* ====== FAQ ====== */
+
+/* ====== footer ====== */
+.apx .site-footer { background: var(--artblack); color: #fff; padding: 64px 0 32px; }
+.apx .site-footer .row {
+  display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 32px;
+}
+.apx .site-footer h5 {
+  font-family: var(--font-display); font-weight: 700;
+  font-size: 12px; letter-spacing: 0.14em; color: rgba(255,255,255,0.6);
+  text-transform: uppercase; margin: 0 0 14px;
+}
+.apx .site-footer a { color: #fff; text-decoration: none; font-size: 14px; display: block; padding: 4px 0; }
+.apx .site-footer a:hover { color: var(--artlight); }
+.apx .site-footer .lockup { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; background: #fff; padding: 12px 14px; align-self: flex-start; }
+.apx .site-footer .lockup img.iisc { height: 36px; }
+.apx .site-footer .lockup img.artpark { height: 28px; }
+.apx .site-footer .tag { color: rgba(255,255,255,0.7); font-size: 14px; line-height: 1.6; max-width: 360px; }
+.apx .site-footer .legal { margin-top: 36px; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 20px; font-size: 12px; color: rgba(255,255,255,0.5); display: flex; justify-content: space-between; }
+
+/* ---- site.css ---- */
+/* Page-level rules copied from the manager's <helmet>\3c style> blocks (ARTPARK-Home.dc.html, inner pages). */
+.apx { scroll-behavior: smooth; }
+.apx .btn { border-radius: 999px !important; }
+.apx a { color: var(--artblue); }
+.apx a:hover { color: var(--artblue-deep); }
+.apx ::selection { background: var(--artlight); color: var(--artblue); }
+
+/* Runtime parity: elements toggled by script. */
+
+/* Keyboard focus (his runtime relied on browser defaults; keep them visible). */
+.apx :focus-visible { outline: 2px solid var(--artblue); outline-offset: 3px; }
+
+/* Portfolio cards are links; his hover pattern: border to artblue. */
+
+/* Header: mobile menu button exists in markup but only shows on small screens. */
+.apx .nav-toggle { display: none; }
+
+/* ============================================================
+   Mobile layer. Desktop (above 960px) is untouched: his layout exactly.
+   ============================================================ */
+@media (max-width: 960px) {
+  .apx .site-header-row { flex-wrap: nowrap !important; justify-content: space-between; }
+  .apx .site-header-row .site-logo img { width: 190px !important; }
+  .apx .site-header-row .site-cta { display: none !important; }
+  .apx .nav-toggle {
+    display: inline-flex; flex-direction: column; justify-content: center; gap: 5px;
+    width: 44px; height: 44px; padding: 0 11px; margin-left: auto;
+    background: none; border: 1px solid var(--line-strong); border-radius: 2px; cursor: pointer;
+  }
+  .apx .nav-toggle span { display: block; height: 2px; background: var(--ink); transition: transform 150ms ease, opacity 150ms ease; }
+  .apx .nav-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .apx .nav-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+  .apx .nav-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+  .apx .site-nav {
+    display: none !important;
+    position: absolute; left: 0; right: 0; top: 100%;
+    flex-direction: column; align-items: stretch !important; gap: 0 !important;
+    background: var(--paper); border-bottom: 1px solid var(--line-strong);
+    padding: 8px 24px 20px; white-space: normal !important;
+    max-height: calc(100vh - 120px); overflow-y: auto;
+  }
+  .apx .site-nav.is-open { display: flex !important; }
+  .apx .site-nav > .nav-link, .apx .site-nav .nav-menu > button { padding: 14px 0 !important; border-bottom: 1px solid var(--line); font-size: 16px !important; width: 100%; justify-content: space-between; }
+  .apx .site-nav .nav-menu { flex-direction: column; align-items: stretch !important; }
+  .apx .site-nav .nav-dropdown { position: static !important; padding-top: 0 !important; }
+  .apx .site-nav .nav-dropdown [role="menu"] { border: 0 !important; min-width: 0 !important; }
+  .apx .site-nav .nav-dropdown a { padding-left: 12px !important; }
+  .apx .site-header-row { position: relative; }
+}
+
+@media (max-width: 600px) {
+  .apx .site-header-row .site-logo img { width: 170px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apx { scroll-behavior: auto; }
+  .apx *, .apx *::before, .apx *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* Contact: his flex columns have 420/480px minimums; let them shrink on phones. */
+.apx .field { box-sizing: border-box; }
+
+/* ============================================================
+   Motion and storytelling layer (home). Layout is his; this only animates it.
+   Everything here is switched off under prefers-reduced-motion.
+   ============================================================ */
+
+/* Stage arrows: identical structure in all three columns; the lines draw in when the section arrives. */
+
+/* Reveal on scroll (only when JS is running). */
+
+/* ============================================================
+   Continuous motion (home): scroll parallax, collage tour, stats, tilt, headline wipes.
+   Driven by public/js/motion.js through CSS variables.
+   ============================================================ */
+
+/* Stage columns: lift with scroll, tilt toward the pointer, with a soft light that follows it. */
+
+/* Headlines wipe up into view as their section arrives. */
+
+/* What we believe: highlight fills as you scroll (size set by motion.js). */
+/* Work with us: a violet light drifts across the panel with scroll. */
+.apx #collaborate { background-image: radial-gradient(700px 460px at calc(78% + var(--shift, 0px)) 18%, rgba(107, 92, 255, .42), transparent 70%) !important; }
+
+/* ============================================================
+   Founder stories (home): featured founder with logo picker.
+   ============================================================ */
+
+/* Footer: white monochrome lockup (brand guidelines, logo variants), plain legal links. */
+.apx .footer-lockup { filter: brightness(0) invert(1); opacity: .95; }
+.apx .footer-legal { color: rgba(255,255,255,.6) !important; text-decoration: none; margin-left: 18px; }
+.apx .footer-legal:hover { color: var(--artlight) !important; }
+
+/* ============================================================
+   Round 7 mobile header: one slim bar. The dark utility links move into the menu.
+   ============================================================ */
+.apx .nav-extra { display: none; }
+@media (max-width: 960px) {
+  .apx .util-bar { display: none; }
+  .apx .site-header-row { padding: 10px 20px !important; }
+  .apx .nav-toggle { width: 42px; height: 42px; border-radius: 10px; }
+  .apx .site-nav { max-height: calc(100dvh - 64px) !important; padding: 4px 20px 24px !important; box-shadow: 0 24px 40px -24px rgba(36,36,36,.35); }
+  .apx .nav-extra { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; }
+  .apx .nav-extra .btn { width: 100%; padding: 14px 20px; }
+  .apx .nav-extra-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; font-size: 15px; }
+  .apx .nav-extra-links a { color: var(--ink); text-decoration: none; font-family: var(--font-display); font-weight: 700; }
+  .apx .nav-extra-links a.is-pill { margin-left: auto; padding: 7px 16px; border-radius: 999px; background: var(--artlight); color: var(--artblue); }
+}
+@media (max-width: 600px) { .apx .site-header-row .site-logo img { width: 164px !important; } }
+/* Section tabs (About, Outreach): one swipeable row on phones instead of wrapping. */
+/* Team on phones: two portraits per row instead of one screen per person. */
+/* Portfolio on phones: compact row cards (logo left, text right) instead of one tall card per screen. */
+/* Story carousel on phones: the story tabs sit on top like story progress bars; nothing floats over the text. */
+/* Footer on phones: link columns side by side instead of one long list. */
+@media (max-width: 600px) {
+  .apx footer { padding-top: 44px !important; }
+  .apx .footer-grid { grid-template-columns: 1fr 1fr !important; gap: 28px 16px !important; }
+  .apx .footer-grid > div:first-child { grid-column: 1 / -1; }
+  .apx .footer-grid > div:nth-child(4) { grid-column: 2; grid-row: 2 / span 2; }
+}
+@media (max-width: 960px) { .apx .nav-extra .btn { box-sizing: border-box; } }
+
+/* Round 8: two-tone titles (src/data/titles.cjs). ARTBlue on light, mint on dark heroes. */
+.apx h1 .tt { color: var(--artblue); }
+
+/* Round 8: page curtain from his motion.js. Brand-blue panel with a mint stripe lifts on every page load.
+   The lift is pure CSS, so the page always opens even without JavaScript; ap-motion.js drops it on internal navigation. */
+/* His motion layer drives reveals and the hairline now; our older equivalents step aside. */
+
+/* Round 8 audit: .hl is his exact mint box everywhere (colors_and_type.css); no overrides. */
+/* Home headline (user 2026-10-28: "obvious error"): his mint box, trimmed so it never covers line one's descenders
+   (the g of "breakthrough"), and the full stop sits close to the box. */
+/* Same fix for every mint highlight (carousel headlines, "words", "answered", "part of innovation itself"):
+   box trimmed off the line above, full stop close to the box. */
+
+/* ---- pages.css ---- */
+/* ============================================================
+   Approach: readiness arc, support icons, three models, focus rows.
+   Other programs: rows with photographs. Programme pages: numbered work cards.
+   ============================================================ */
+
+/* Careers: icon or logo instead of letter badges. */
+
+/* Legal pages: contents column. */
+
+/* Careers: two employer groups, one card design for every role. */
+/* Careers on phones: filters become compact swipeable chip rows so roles show on the first screen. */
+
+/* Role pages: brand hierarchy (header / 24pt-style subtitle / 18px body), brand bullets (triangle + dot in ARTBlue). */
+
+/* Contact maps (round 8). */
+
+/* Portfolio (batch 2): domain sidebar + programme switch. The active domain gets the brand's mint marker,
+   the same highlight as the home headline. */
+/* Year filters (News, Past events): on narrow screens the pills scroll sideways inside their own row. */
+
+/* ---- scale.css ---- */
+/* ============================================================
+   Large screens: his layout was drawn for ~1440px. On wider screens scale the whole page
+   proportionally (text, logos, spacing) instead of leaving a small column in the middle.
+   ============================================================ */
+
+/* Logos: bigger and in full colour wherever they identify a company. */
+.apx .site-logo img { width: 232px !important; }
+@media (max-width: 960px) { .apx .site-header-row .site-logo img { width: 196px !important; } }
+@media (max-width: 600px) { .apx .site-header-row .site-logo img { width: 176px !important; } }
+.apx .footer-lockup { height: 52px !important; }
+
+/* Round 8: text sizes are his Claude Design sizes exactly (manager feedback 2026-10-25). The round-5 and round-7 size lifts were removed. */
+/* Story carousel: each story's headline figure (borrowed from V7's chapter design). */
+
+
+/* ============================================================
+   Round 7 scroll policy (from studying firstround.com, southparkcommons.com, antler.co):
+   content is never invisible while scrolling. Elements are fully visible from first paint and
+   only drift a few pixels into place, triggered before they enter the screen.
+   ============================================================ */
+
+/* ============================================================
+   Founder stories (round 7): pinned photo + scroll-led quotes on desktop, swipe cards on phones.
+   ============================================================ */
+/* QOSMIC's mark is drawn on a black tile: show it as a rounded badge, on a dark chip over photos. */
+
+/* ---- wow.css ---- */
+/* ============================================================
+   Round 8 "wow" layer (manager: "subtle changes which make the experience wow, like floating stuff and
+   moving windows"). Layout stays his; this only adds floating compositions, moving image windows,
+   a cursor-following preview, magnetic logos and row sweeps. Driven by /js/ap-wow.js.
+   ============================================================ */
+
+/* 1 · Floating composition in the empty right side of a page intro */
+
+/* 2 · Moving windows: the picture drifts inside its frame as the page scrolls */
+
+/* 3 · Cursor-following preview window (past events) */
+
+/* 4 · List rows: a mint sweep and a nudge on hover (events, news, tenders) */
+
+/* 5 · Magnetic logos: the logo leans toward the cursor */
+
+/* 6 · Cards lift */
+
+/* Tenders rework: stage tracker and document cards. */
+
+/* Tenders rework: stage tracker and document cards. */
+/* Highlighted chips (Partnerships: DST, Government of Karnataka). */
+
+/* Manager (2026-11-12, Claude Design): tender rows without the Type column; title left, status and View right. */
+
+/* ---- team-versions.css ---- */
+/* Team page design versions (round 8). Brand tokens only: ARTBlue / deep / mint / ink, Trebuchet display, Open Sans body. */
+
+/* Version switcher (preview only) */
+
+/* Index */
+
+/* ================================================================ V1 · Constellation */
+
+/* ================================================================ V2 · Editorial spotlight */
+
+/* User (2026-11-14): the three leadership portraits in one straight row, in full colour. */
+/* A square headshot (Nirav Dedhia): shown whole on white, sitting at the bottom like the others. */
+/* User (2026-11-14): the boards section is all black and white; only the three leaders above are in colour. */
+
+/* ================================================================ V3 · Duotone wall */
+/* V3: name always fully visible; pills, role and links slide up with the panel. */
+
+/* Programs menu (Nov 2026): two columns on desktop, one inside the mobile menu */
+@media (max-width: 960px) {
+  .apx .prog-menu { width: auto !important; }
+  .apx .prog-menu-cols { grid-template-columns: 1fr !important; }
+}
+
+/* Compact footer (Nov 2026): brand and three link columns on one row; sponsors share the bottom bar */
+@media (max-width: 960px) {
+  .apx .footer-grid { grid-template-columns: 1fr 1fr !important; }
+  .apx .footer-grid > div:nth-child(4) { grid-column: 1 / -1 !important; grid-row: auto !important; }
+}
+.apx .footer-lockup { height: 44px !important; }
+
+
+/* signup page */
+.apx .cp-steps{position:sticky;top:150px;border:1px solid var(--line);background:var(--paper)}
+@media(max-width:960px){.apx .cp-steps{position:static}}
+.apx .cp-steps .hd{padding:14px 18px;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim)}
+.apx .cp-st{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:12px;align-items:center;width:100%;padding:13px 18px;border-bottom:1px solid var(--line);font-size:15px}
+.apx .cp-st:last-child{border-bottom:0}
+.apx .cp-st i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--font-display);font-style:normal;border:1.5px solid var(--line-strong);color:var(--ink-dim)}
+.apx .cp-st small{display:block;font-size:12px;color:var(--ink-dim)}
+.apx .cp-st.done i{background:var(--artblue);border-color:var(--artblue);color:#fff}
+.apx .cp-st.on{background:#f3f0ff}.apx .cp-st.on i{border-color:var(--artblue);color:var(--artblue)}
+.apx .cp-bar{height:4px;background:var(--line);margin-bottom:28px}.apx .cp-bar i{display:block;height:100%;background:var(--artblue);transition:width .4s}
+.apx .cp-step{font-family:var(--font-display);font-weight:700;font-size:14px;letter-spacing:.12em;color:var(--artblue)}
+.apx .cp-f{display:flex;flex-direction:column;gap:8px;margin-bottom:24px}
+.apx .cp-f > label,.apx .cp-f > .q{font-size:15px;font-weight:600}
+.apx .cp-f .req{color:var(--accent-coral)}
+.apx .cp-f .hint{font-size:13px;color:var(--ink-dim)}
+.apx .cp-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px}
+@media(max-width:600px){.apx .cp-g2{grid-template-columns:minmax(0,1fr)}}
+.apx .cp-opts{display:flex;flex-direction:column;gap:8px}
+.apx .cp-opts.row{flex-direction:row;flex-wrap:wrap}
+.apx .cp-opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 16px;border:1px solid var(--line-strong);border-radius:2px;font-size:15px;background:var(--paper)}
+.apx .cp-opt:hover{border-color:var(--ink)}
+.apx .cp-opt i{flex:none;width:18px;height:18px;border:2px solid var(--line-strong);border-radius:50%}
+.apx .cp-opt.sq i{border-radius:3px}
+.apx .cp-opt.on{border-color:var(--artblue);background:#f3f0ff;font-weight:600}
+.apx .cp-opt.on i{border-color:var(--artblue);background:var(--artblue);box-shadow:inset 0 0 0 3px #f3f0ff}
+.apx .cp-nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-top:12px;padding-top:24px;border-top:1px solid var(--line)}
+.apx .cp-big{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:8px;padding:22px;border:1px solid var(--line-strong);background:var(--paper)}
+.apx .cp-big:hover{border-color:var(--artblue)}
+.apx .cp-big b{font-family:var(--font-display);font-size:19px}
+.apx .cp-big span{font-size:14.5px;line-height:1.55;color:var(--ink-soft)}
+.apx .cp-big.on{border-color:var(--artblue);box-shadow:inset 0 3px 0 var(--artblue)}/* One button system for Sign in + Sign up: actions are 52px pills, choices are 52px rounded tiles */
+.apx .btn:not(header *):not(footer *){box-sizing:border-box;display:inline-flex !important;align-items:center;justify-content:center;gap:10px;min-height:52px !important;height:auto !important;padding:0 28px !important;border-radius:999px !important;border:1.5px solid transparent !important;font:600 16px/1.2 var(--font-body) !important;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
+.apx .btn-primary:not(header *):not(footer *),.apx .btn-dark:not(header *):not(footer *){background:var(--artblue) !important;color:#fff !important}
+.apx .btn-primary:not(header *):not(footer *):hover,.apx .btn-dark:not(header *):not(footer *):hover{background:#250d8f !important}
+.apx .btn-ghost:not(header *):not(footer *){background:#fff !important;color:var(--ink) !important;border-color:#cfcbe3 !important}
+.apx .btn-ghost:not(header *):not(footer *):hover{border-color:var(--artblue) !important;color:var(--artblue) !important}
+.apx .btn:not(header *):not(footer *):focus-visible{outline:none;box-shadow:0 0 0 4px #e9e4ff}
+.apx .cp-opt,.apx .dq-yn button{box-sizing:border-box;min-height:52px !important;padding:0 18px !important;border:1.5px solid transparent !important;border-radius:12px !important;background:#f4f3f8 !important;font:500 15.5px/1.3 var(--font-body) !important;color:var(--ink) !important;cursor:pointer}
+.apx .cp-opt:hover,.apx .dq-yn button:hover{border-color:#dcd9ea !important;background:#efeef6 !important}
+.apx .cp-opt.on,.apx .dq-yn button.on{background:#f1edff !important;border-color:var(--artblue) !important;color:var(--artblue) !important;font-weight:700 !important}
+.apx .sg-done .sg-done-main{background:#fff !important;color:var(--artblue) !important}
+.apx .sg-done .sg-done-main:hover{background:var(--artlight) !important}
+.apx .sg-done .sg-done-alt{background:transparent !important;color:#fff !important;border-color:rgba(255,255,255,.6) !important}
+.apx .sg-done .sg-done-alt:hover{border-color:#fff !important}
+.apx .sg-shell{max-width:1100px;margin:36px auto 0;display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;align-items:start}
+.apx .sg-side{position:sticky;top:120px;background:var(--paper);border-radius:20px;padding:22px 18px;box-shadow:0 1px 0 rgba(20,10,70,.04),0 18px 40px -30px rgba(20,10,70,.45)}
+.apx .sg-side-hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 6px;font:700 17px var(--font-display);color:var(--ink)}
+.apx .sg-side-hd b{font:600 12.5px var(--font-body);color:var(--ink-soft)}
+.apx .sg-bar{height:6px;border-radius:999px;background:#ecebf5;overflow:hidden;margin:12px 6px 14px}
+.apx .sg-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--artblue),#6b4dff);transition:width .4s}
+.apx .sg-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.apx .sg-steps li > button,.apx .sg-steps li > div{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:9px 8px;border-radius:12px;font-size:14.5px;color:var(--ink-dim)}
+.apx .sg-steps li > button{cursor:pointer;color:var(--ink)}
+.apx .sg-steps li > button:hover{background:#f4f3fa}
+.apx .sg-steps li > button:focus-visible{outline:2px solid var(--artblue);outline-offset:1px}
+.apx .sg-steps i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--font-display);font-style:normal;background:#f1f0f6;color:var(--ink-dim)}
+.apx .sg-steps li.done i{background:var(--artblue);color:#fff}
+.apx .sg-steps li.on > div{background:#f1edff;color:var(--artblue);font-weight:700}
+.apx .sg-steps li.on i{background:#fff;color:var(--artblue);box-shadow:inset 0 0 0 2px var(--artblue)}
+.apx .sg-mtop,.apx .sg-mbar{display:none}
+.apx .sg-kicker{font:700 12.5px var(--font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--artblue);margin-bottom:10px}
+.apx .sg-h{font-family:var(--font-display);font-weight:700;font-size:clamp(26px,3vw,36px);line-height:1.1;margin:0 0 10px;color:var(--ink)}
+.apx .sg-intro{font-size:16.5px;line-height:1.65;color:var(--ink-soft);margin:0 0 32px;max-width:640px}
+@media(max-width:900px){.apx .sg-shell{grid-template-columns:minmax(0,1fr)}.apx .sg-side{display:none}.apx .sg-mtop{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink-soft)}.apx .sg-mtop b{color:var(--artblue);font-family:var(--font-display)}.apx .sg-mbar{display:block;margin:10px 0 24px}.apx .sg-kicker{display:none}}
+.apx .sg-card .cp-f{gap:8px;margin-bottom:30px}
+.apx .sg-card .cp-f > label.q,.apx .sg-card .cp-f > .q{font-size:16px;font-weight:700;color:var(--ink);line-height:1.45}
+.apx .sg-card .cp-f .hint{font-size:14px;line-height:1.55;color:var(--ink-soft);margin-top:-2px}
+.apx .sg-card .field{box-sizing:border-box;width:100%;min-height:50px;padding:12px 16px;border:1.5px solid transparent;border-radius:12px;background:#f4f3f8;font:400 16px var(--font-body);color:var(--ink);transition:background .15s,border-color .15s,box-shadow .15s}
+.apx .sg-card textarea.field{min-height:132px;line-height:1.6;resize:vertical}
+.apx .sg-card .field::placeholder{color:#8f8ca3}
+.apx .sg-card .field:hover{border-color:#dcd9ea}
+.apx .sg-card .field:focus{outline:0;background:#fff;border-color:var(--artblue);box-shadow:0 0 0 4px #e9e4ff}
+.apx .sg-card .cp-opts{gap:10px}
+.apx .sg-card .cp-opt{min-height:50px;padding:12px 18px;border:1.5px solid transparent;border-radius:12px;background:#f4f3f8;font-size:15.5px;transition:background .15s,border-color .15s}
+.apx .sg-card .cp-opt:hover{border-color:#dcd9ea;background:#efeef6}
+.apx .sg-card .cp-opt:focus-visible{outline:2px solid var(--artblue);outline-offset:2px}
+.apx .sg-card .cp-opt i{border-color:#b9b6cc;background:#fff}
+.apx .sg-card .cp-opt.on{background:#f1edff;border-color:var(--artblue);color:var(--artblue);font-weight:700}
+.apx .sg-card .cp-opt.on i{border-color:var(--artblue);background:var(--artblue);box-shadow:inset 0 0 0 3px #fff}
+.apx .sg-card .cp-f > label:has(input[type=file]){border:1.5px dashed #cfcbe3 !important;border-radius:14px;background:#faf9fd !important}
+.apx .sg-card .cp-f > label:has(input[type=file]):hover{border-color:var(--artblue) !important}
+.apx .sg-card .cp-f > label:has(input[type=file]) .btn{border-radius:999px}
+.apx .sg-card .cp-nav{margin-top:8px;padding-top:24px;border-top:1px solid #ecebf2;align-items:center}
+.apx .sg-card .cp-nav .btn-ghost{border-radius:999px}
+.apx .sg-left{margin-left:auto;font-size:14px;color:var(--ink-soft)}
+@media(max-width:600px){.apx .sg-left{display:none}}
+.apx .sg-rows{border-radius:16px;background:#faf9fd;overflow:hidden;box-shadow:inset 0 0 0 1px #ecebf2}
+.apx .sg-rh,.apx .sg-row{display:grid;grid-template-columns:28px minmax(0,1.5fr) minmax(0,1fr) 32px;gap:10px 12px;align-items:center;padding:12px 14px}
+.apx .sg-rh{background:#f1f0f6;font:600 11.5px var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);padding:10px 14px}
+.apx .sg-row{border-top:1px solid #ecebf2}
+.apx .sg-row .field{background:#fff !important;box-shadow:inset 0 0 0 1px #e4e2ee}
+.apx .sg-row .cp-opt{background:#fff !important}
+.apx .sg-rn{font:700 15px var(--font-display);color:var(--artblue)}
+.apx .sg-row .field{min-width:0}
+.apx .sg-modes{grid-column:2 / 4;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.apx .sg-ml{font:600 11.5px var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.apx .sg-modes .cp-opts{gap:6px;flex-direction:row !important;flex-wrap:wrap}
+.apx .sg-modes .cp-opt{padding:7px 10px;font-size:13.5px}
+.apx .sg-rx{width:32px;height:32px;border:0;border-radius:50%;background:#efeef6;font-size:18px;line-height:1;cursor:pointer;color:var(--ink-soft)}
+.apx .sg-rx:hover{border-color:var(--ink);color:var(--ink)}
+.apx .sg-rf{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid #ecebf2;font-size:15px;color:var(--ink-soft)}
+.apx .sg-rf b{color:var(--ink)}
+@media (max-width:760px){.apx .sg-rh{display:none}.apx .sg-row{grid-template-columns:28px minmax(0,1fr) 32px}.apx .sg-row>.field{grid-column:2}.apx .sg-modes{grid-column:2 / 4}.apx .sg-modes .cp-opt{padding:6px 10px;min-height:40px;font-size:13px}.apx .sg-rows .sg-row{padding:12px 10px;gap:8px}.apx .sg-rxw{grid-column:3;grid-row:1}}
+.apx .sg-note{padding:20px 22px;border-radius:16px;background:#f1edff}
+.apx .sg-note p{margin:0 0 14px;font-size:16px;line-height:1.6;color:var(--ink)}
+.apx .sg-cover{margin:2px 0 6px;padding:16px 20px;border-radius:14px;background:#f6f4ff;font-size:15px;line-height:1.6;color:var(--ink-soft)}
+.apx .sg-cover ul{margin:6px 0 0;padding-left:18px}
+.apx .sg-cover li{margin:4px 0}
+.apx .sg-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.apx .sg-bg{background:linear-gradient(180deg,var(--paper-soft) 0,var(--paper) 620px);position:relative;overflow:hidden}
+.apx .sg-bg::before{content:"";position:absolute;left:50%;top:-180px;width:900px;height:520px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(170,252,240,.55),rgba(170,252,240,0));pointer-events:none}
+.apx .sg-who{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:28px;position:relative}
+.apx .sg-who button{display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:10px 26px 10px 18px;border:1px solid var(--line-strong);border-radius:999px;background:var(--paper);font:700 17px var(--font-display);color:var(--ink);cursor:pointer;box-shadow:0 8px 20px -16px rgba(20,10,70,.5);transition:background .15s,border-color .15s,transform .15s}
+.apx .sg-who button:hover{border-color:var(--artblue);transform:translateY(-1px)}
+.apx .sg-who button svg{width:22px;height:22px;color:var(--artblue);flex:none}
+.apx .sg-who button.on{background:var(--artblue);border-color:var(--artblue);color:#fff}
+.apx .sg-who button.on svg{color:var(--artlight)}
+.apx .sg-sub{display:inline-block;margin-top:16px;padding:6px 14px;border-radius:999px;background:var(--artlight);color:#0d3b35;font-size:14px;font-weight:600}
+.apx .sg-card{position:relative;background:var(--paper);border-radius:24px;padding:clamp(22px,4vw,48px);box-shadow:0 1px 0 rgba(20,10,70,.04),0 30px 60px -40px rgba(20,10,70,.45)}
+.apx .sg-dots{display:flex;align-items:center;gap:0;margin:6px 0 26px}
+.apx .sg-dots span{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--font-display);border:1.5px solid var(--line-strong);color:var(--ink-dim);background:var(--paper)}
+.apx .sg-dots span.done{background:var(--artblue);border-color:var(--artblue);color:#fff}
+.apx .sg-dots span.on{border-color:var(--artblue);color:var(--artblue);box-shadow:0 0 0 4px #e7e2ff}
+.apx .sg-dots i{flex:1;height:2px;background:var(--line)}
+.apx .sg-dots i.done{background:var(--artblue)}
+.apx .sg-pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:24px}
+@media(max-width:900px){.apx .sg-pick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.apx .sg-pick{grid-template-columns:minmax(0,1fr)}}
+.apx .sg-tile{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);overflow:hidden;transition:border-color .2s,transform .2s,box-shadow .2s}
+.apx .sg-tile:hover{border-color:var(--artblue);transform:translateY(-3px);box-shadow:0 18px 36px -26px rgba(50,19,183,.6)}
+.apx .sg-tile:focus-visible{outline:2px solid var(--artblue);outline-offset:2px}
+.apx .sg-tile img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.apx .sg-tile b{font-family:var(--font-display);font-size:20px;padding:16px 18px 4px}
+.apx .sg-tile span{font-size:14px;line-height:1.5;color:var(--ink-soft);padding:0 18px 18px}
+.apx .sg-prog{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;color:var(--ink-soft);margin:40px 0 10px}
+.apx .sg-prog b{font-family:var(--font-display);color:var(--artblue);letter-spacing:.06em}
+.apx .su-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px}
+.apx .su-fields > div{grid-column:1/-1}
+.apx .su-fields > div.half{grid-column:auto}
+@media(max-width:600px){.apx .su-fields > div.half{grid-column:1/-1}}
+.apx .dq{background:var(--paper-soft);border-top:1px solid var(--line);padding:clamp(48px,7vw,88px) 0}
+.apx .dq-in{max-width:820px;margin:0 auto;padding:0 24px}
+.apx .dq h2{font-family:var(--font-display);font-weight:700;font-size:clamp(30px,3.8vw,44px);line-height:1.1;margin:14px 0 10px;color:var(--ink)}
+.apx .dq-note{display:flex;gap:12px;align-items:flex-start;margin:22px 0 0;padding:16px 18px;background:#fff8e1;border:1px solid #f2d27a;border-left:4px solid #e0a800;font-size:16.5px;line-height:1.55;color:#3d2d00}
+.apx .dq-card{margin-top:28px;background:var(--paper);border:1px solid var(--line-strong);padding:clamp(8px,2vw,16px) clamp(20px,3.5vw,36px);box-shadow:0 24px 50px -40px rgba(0,0,0,.45)}
+.apx .dq-q{padding:24px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px 20px;align-items:center}
+.apx .dq-q:last-of-type{border-bottom:0}
+.apx .dq-num{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--artblue);border:1px solid var(--artblue);font:700 18px var(--font-display);color:#fff}
+.apx .dq-q.ans .dq-num{background:var(--paper);border:2px solid var(--artblue);color:var(--artblue)}
+.apx .dq-q p{margin:0;font-size:clamp(18px,1.9vw,20px);line-height:1.45;font-weight:600;color:var(--ink)}
+.apx .dq-yn{display:inline-flex;gap:8px}
+.apx .dq-yn button{min-width:84px;min-height:48px;padding:0 18px;border:1.5px solid var(--line-strong);border-radius:2px;background:var(--paper);font:700 17px var(--font-display);color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
+.apx .dq-yn button:hover{border-color:var(--ink)}
+.apx .dq-yn button.on{background:var(--artblack);border-color:var(--artblack);color:#fff}
+@media(max-width:640px){.apx .dq-q{grid-template-columns:44px minmax(0,1fr)}.apx .dq-yn{grid-column:2}}
+.apx .dq-left{margin:0;padding:18px 0 8px;font-size:16px;color:var(--ink-soft);border-top:1px solid var(--line)}
+.apx .dq-res{margin:8px 0 12px;padding:24px 26px;background:var(--paper-soft);border:1px solid var(--line-strong);border-left:5px solid var(--artblack);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px 24px}
+.apx .dq-res .lab{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.apx .dq-res b{display:inline-block;margin-top:6px;font-family:var(--font-display);font-size:clamp(30px,3.4vw,40px);line-height:1.05;color:var(--ink);background:linear-gradient(transparent 60%,var(--artlight) 60%);padding:0 4px}
+.apx .dq-score{display:flex;gap:20px;font-size:16px;color:var(--ink-soft);margin-top:10px}
+.apx .dq-score strong{font-family:var(--font-display);font-size:20px;color:var(--artblue)}
+
+/* signin page */
+
+/* One button system for Sign in + Sign up: actions are 52px pills, choices are 52px rounded tiles */
+.apx .btn:not(header *):not(footer *){box-sizing:border-box;display:inline-flex !important;align-items:center;justify-content:center;gap:10px;min-height:52px !important;height:auto !important;padding:0 28px !important;border-radius:999px !important;border:1.5px solid transparent !important;font:600 16px/1.2 var(--font-body) !important;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
+.apx .btn-primary:not(header *):not(footer *),.apx .btn-dark:not(header *):not(footer *){background:var(--artblue) !important;color:#fff !important}
+.apx .btn-primary:not(header *):not(footer *):hover,.apx .btn-dark:not(header *):not(footer *):hover{background:#250d8f !important}
+.apx .btn-ghost:not(header *):not(footer *){background:#fff !important;color:var(--ink) !important;border-color:#cfcbe3 !important}
+.apx .btn-ghost:not(header *):not(footer *):hover{border-color:var(--artblue) !important;color:var(--artblue) !important}
+.apx .btn:not(header *):not(footer *):focus-visible{outline:none;box-shadow:0 0 0 4px #e9e4ff}
+.apx .cp-opt,.apx .dq-yn button{box-sizing:border-box;min-height:52px !important;padding:0 18px !important;border:1.5px solid transparent !important;border-radius:12px !important;background:#f4f3f8 !important;font:500 15.5px/1.3 var(--font-body) !important;color:var(--ink) !important;cursor:pointer}
+.apx .cp-opt:hover,.apx .dq-yn button:hover{border-color:#dcd9ea !important;background:#efeef6 !important}
+.apx .cp-opt.on,.apx .dq-yn button.on{background:#f1edff !important;border-color:var(--artblue) !important;color:var(--artblue) !important;font-weight:700 !important}
+.apx .si-whos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:36px}
+@media (max-width:820px){.apx .si-whos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.apx .si-who{margin:0;text-align:center}
+.apx .si-who img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.apx .si-who figcaption{margin-top:8px;font:600 12px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+@media (max-width:560px){.apx .si-whos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.apx .si-in{width:100%;min-width:0;box-sizing:border-box;border:0;border-bottom:2px solid var(--ink);background:transparent;padding:14px 0 16px;font:400 clamp(17px,2.2vw,21px) var(--font-body);color:var(--ink);border-radius:0}
+.apx .si-in:focus{outline:none;border-bottom-color:var(--artblue)}
+.apx .si-ul{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line-strong);padding-bottom:2px}
+.apx .si-ul:hover{color:var(--artblue);border-bottom-color:var(--artblue)}
+.apx .si-show{background:none;border:0;padding:0 0 2px;cursor:pointer;font:600 12px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);border-bottom:1px solid var(--line-strong)}

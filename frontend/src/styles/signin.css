@@ -1,0 +1,18 @@
+/* Sign-in page extras on top of site-design.css: the design's .si-ul links
+   are buttons here (they send the code), so reset the button chrome. */
+.apx .si-ul-btn {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0;
+  padding: 0 0 2px;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  cursor: pointer;
+}
+.apx .si-ul-btn:hover { color: var(--artblue); border-bottom-color: var(--artblue); }
+.apx .si-ul-btn:disabled { opacity: 0.55; cursor: default; }
+.apx .btn:disabled { opacity: 0.7; cursor: default; }

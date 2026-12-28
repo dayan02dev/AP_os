@@ -21,7 +21,8 @@ import {
 import { useAuth } from "../hooks/useAuth.jsx";
 import { useToast } from "../hooks/useToast.jsx";
 import { usePageTheme } from "../hooks/usePageTheme.jsx";
-import "../styles/auth.css";
+import { SitePage } from "../components/site/SiteChrome.jsx";
+import "../styles/signin.css";
 
 const WHO = [
   ["Innovator", "/signup/prog-soldering.jpg"],
@@ -40,7 +41,6 @@ export default function SignInPage() {
   const nextParam = params.get("next") || "";
   const trackParam = params.get("track") || "";
   const isSip = trackParam === "sip" || nextParam.startsWith("/apply-sip");
-  const trackLabel = isSip ? "VIP" : "TIR";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -175,120 +175,113 @@ export default function SignInPage() {
     }
   };
 
+  const signUpTo = nextParam
+    ? `/apply/signup?next=${encodeURIComponent(nextParam)}${isSip ? "&track=sip" : ""}`
+    : isSip
+      ? "/apply/signup?track=sip"
+      : "/apply/signup";
+
   return (
-    <div className="ap-auth">
-      <main className="ap-auth-main">
-        <div className="ap-auth-col">
-          <div className="ap-auth-eyebrows">
-            {/* One sign-on for every role: the brand alone, plus the track
-                tag when the visitor came in from the VIP track. */}
-            <span className="ap-auth-eyebrow">
-              {isSip ? `ARTPARK / ${trackLabel}.2026` : "ARTPARK"}
-            </span>
-            <span className="ap-auth-eyebrow">Sign in · Email + password</span>
-          </div>
-          <h1 className="ap-auth-title">
-            One sign-in for <span className="tt">all of these.</span>
-          </h1>
-          {/* Illustrative only: the account's roles decide where sign-in lands. */}
-          <div className="ap-auth-whos" aria-label="Innovator, Startup, Careers, Vendor, ARTPARK team">
-            {WHO.map(([label, img]) => (
-              <figure key={label} className="ap-auth-who">
-                <img src={img} alt="" loading="lazy" />
-                <figcaption>{label}</figcaption>
-              </figure>
-            ))}
-          </div>
-
-          <form className="ap-auth-form" onSubmit={onPasswordSubmit}>
-            <input
-              type="email"
-              className="ap-auth-input"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email"
-              aria-label="Email"
-              autoComplete="email"
-              autoFocus
-              required
-            />
-
-            <div className="ap-auth-password">
+    <SitePage>
+      <section style={{ padding: "clamp(40px,7vw,88px) 0 clamp(56px,9vw,112px)" }}>
+        <div style={{ maxWidth: 1180, margin: "0 auto", padding: "0 24px" }}>
+          <div style={{ maxWidth: 760, margin: "0 auto" }}>
+            <h1
+              style={{
+                fontSize: "clamp(36px,6.4vw,80px)",
+                lineHeight: 1.05,
+                marginTop: 0,
+                textAlign: "center",
+                textWrap: "balance",
+              }}
+            >
+              One sign-in for <span className="tt">all of these.</span>
+            </h1>
+            {/* Illustrative only: the account's roles decide where sign-in lands. */}
+            <div className="si-whos">
+              {WHO.map(([label, img]) => (
+                <figure key={label} className="si-who">
+                  <img src={img} alt="" />
+                  <figcaption>{label}</figcaption>
+                </figure>
+              ))}
+            </div>
+            <form
+              onSubmit={onPasswordSubmit}
+              noValidate
+              style={{ marginTop: 36, display: "flex", flexDirection: "column", gap: 28 }}
+            >
               <input
-                type={showPassword ? "text" : "password"}
-                className="ap-auth-input"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password"
-                aria-label="Password"
-                autoComplete="current-password"
+                className="si-in"
+                type="email"
+                autoComplete="username"
+                aria-label="Email"
+                placeholder="Email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoFocus
               />
+              <div style={{ position: "relative" }}>
+                <input
+                  className="si-in"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  aria-label="Password"
+                  placeholder="Password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  style={{ paddingRight: 72 }}
+                />
+                <button
+                  type="button"
+                  className="si-show"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  style={{ position: "absolute", right: 0, top: 20 }}
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              <div style={{ textAlign: "center" }}>
+                <button type="submit" className="btn btn-dark" disabled={loading}>
+                  {loading ? "Signing in…" : "Sign in"} {!loading && <span className="arrow">→</span>}
+                </button>
+                {localError && (
+                  <p role="alert" style={{ margin: "14px 0 0", fontSize: 14, color: "#c8343a" }}>
+                    {localError}
+                  </p>
+                )}
+              </div>
+            </form>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22, marginTop: 48 }}>
               <button
                 type="button"
-                className="ap-auth-show"
-                onClick={() => setShowPassword((s) => !s)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                tabIndex={-1}
+                className="si-ul si-ul-btn"
+                onClick={() => onSendCode(false)}
+                disabled={otpLoading}
               >
-                {showPassword ? "Hide" : "Show"}
+                {otpLoading ? "Sending…" : "Email me a 6-digit code instead ↗"}
               </button>
-            </div>
-
-            <div className="ap-auth-actions">
               <button
-                type="submit"
-                className={`ap-auth-btn${loading ? " is-disabled" : ""}`}
-                disabled={loading || !email || !password}
+                type="button"
+                className="si-ul si-ul-btn"
+                onClick={() => onSendCode(true)}
+                disabled={otpLoading}
               >
-                {loading ? "Signing in..." : "Sign in"}
-                {!loading && (
-                  <span className="ap-auth-arrow" aria-hidden="true">→</span>
-                )}
+                Forgot password? ↗
               </button>
-              {localError && (
-                <p className="ap-auth-error" role="alert">{localError}</p>
-              )}
             </div>
-          </form>
-
-          <div className="ap-auth-links">
-            <button
-              type="button"
-              className="ap-auth-link"
-              onClick={() => onSendCode(false)}
-              disabled={otpLoading || !email}
-            >
-              {otpLoading ? "Sending..." : "Email me a 6-digit code instead ↗"}
-            </button>
-            <button
-              type="button"
-              className="ap-auth-link"
-              onClick={() => onSendCode(true)}
-              disabled={otpLoading || !email}
-            >
-              Forgot password? ↗
-            </button>
-          </div>
-
-          <div className="ap-auth-alt">
-            <p className="ap-auth-alt-line">
-              New to ARTPARK?{" "}
-              <Link
-                to={
-                  nextParam
-                    ? `/apply/signup?next=${encodeURIComponent(nextParam)}${isSip ? "&track=sip" : ""}`
-                    : isSip ? "/apply/signup?track=sip" : "/apply/signup"
-                }
-              >
-                Create an account ↗
-              </Link>
-            </p>
-            <p className="ap-auth-terms">
-              By continuing you agree to our terms and data policy
-            </p>
+            <div style={{ borderTop: "1px dashed var(--line-strong)", marginTop: 28, paddingTop: 24 }}>
+              <p style={{ margin: 0, fontSize: 16, textAlign: "center" }}>
+                New to ARTPARK? <Link to={signUpTo}>Create an account ↗</Link>
+              </p>
+              <p className="eyebrow" style={{ margin: "28px 0 0", textAlign: "center" }}>
+                By continuing you agree to our terms and data policy
+              </p>
+            </div>
           </div>
         </div>
-      </main>
-    </div>
+      </section>
+    </SitePage>
   );
 }

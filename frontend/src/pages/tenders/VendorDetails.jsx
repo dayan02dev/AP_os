@@ -3,7 +3,7 @@
 
 import { docEntries, fmtInr } from "../../lib/tenderFormat.js";
 import { Dl, KycDocList } from "./ui.jsx";
-import { DECLARATIONS, DOC_LABELS, VENDOR_SECTIONS, displayVendorValue } from "./vendorFields.js";
+import { DECLARATIONS, DOC_LABELS, VENDOR_SECTIONS, displayVendorValue, vendorValue } from "./vendorFields.js";
 
 function turnoverText(turnover) {
   if (!Array.isArray(turnover) || !turnover.length) return null;
@@ -18,7 +18,7 @@ export default function VendorDetails({ vendor }) {
           <h3 className="tp-h3">{section.title}</h3>
           <Dl
             items={[
-              ...section.fields.map((f) => [f.label, displayVendorValue(f, vendor[f.key]), f.wide]),
+              ...section.fields.map((f) => [f.label, displayVendorValue(f, vendorValue(f, vendor)), f.wide]),
               ...(section.title === "Business" ? [["Annual turnover", turnoverText(vendor.turnover)]] : []),
             ]}
           />

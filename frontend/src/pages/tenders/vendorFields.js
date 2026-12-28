@@ -1,7 +1,9 @@
 // Vendor registration (VendorIn): the field layout shared by the vendor's
 // edit-and-resubmit form and the read-only views, the KYC document rules and
 // the form ↔ API conversions. Column names are the vendors table's (migration
-// 048); option values match the website's registration form.
+// 048); option values match the website's registration form. Fields marked
+// `extra` live in the vendor's `extra` object (migration 049); `bool` fields
+// are Yes/No selects stored as true/false.
 
 export const ENTITY_TYPES = [
   ["sole_proprietor", "Sole proprietorship"],
@@ -20,6 +22,36 @@ export const MII_CLASSES = [
   ["non_local", "Non-local supplier"],
 ];
 
+export const VENDOR_TYPES = [
+  ["manufacturer", "Manufacturer"],
+  ["supplier_trader", "Supplier / trader"],
+  ["service_provider", "Service provider"],
+  ["contractor", "Contractor"],
+  ["consultant", "Consultant"],
+];
+
+export const GST_REGISTRATIONS = [
+  ["regular", "Regular"],
+  ["composition", "Composition"],
+  ["not_registered", "Not registered"],
+];
+
+export const BANK_ACCOUNT_TYPES = [
+  ["current", "Current"],
+  ["savings", "Savings"],
+];
+
+export const MSME_CATEGORIES = [
+  ["micro", "Micro"],
+  ["small", "Small"],
+  ["medium", "Medium"],
+];
+
+const YES_NO = [
+  ["yes", "Yes"],
+  ["no", "No"],
+];
+
 // type: text (default) | textarea | select | int | email | tel | list
 export const VENDOR_SECTIONS = [
   {
@@ -27,7 +59,8 @@ export const VENDOR_SECTIONS = [
     fields: [
       { key: "legal_name", label: "Legal name", required: true, wide: true },
       { key: "trade_name", label: "Trade name" },
-      { key: "entity_type", label: "Entity type", type: "select", options: ENTITY_TYPES, required: true },
+      { key: "vendor_type", label: "Vendor type", type: "select", options: VENDOR_TYPES, extra: true },
+      { key: "entity_type", label: "Entity type", type: "select", options: ENTITY_TYPES },
       { key: "year_incorporated", label: "Year of incorporation", type: "int" },
       { key: "cin", label: "CIN / LLPIN", upper: true },
       { key: "website", label: "Website" },
@@ -36,6 +69,7 @@ export const VENDOR_SECTIONS = [
   {
     title: "Tax and address",
     fields: [
+      { key: "gst_registration", label: "GST registration", type: "select", options: GST_REGISTRATIONS, extra: true },
       { key: "gstin", label: "GSTIN", upper: true },
       { key: "pan", label: "PAN", upper: true, required: true },
       { key: "address_line", label: "Address", required: true, wide: true },
@@ -56,6 +90,8 @@ export const VENDOR_SECTIONS = [
   {
     title: "Status claims",
     fields: [
+      { key: "msme_registered", label: "MSME registered", type: "select", options: YES_NO, bool: true, extra: true },
+      { key: "msme_category", label: "MSME category", type: "select", options: MSME_CATEGORIES, extra: true },
       { key: "msme_udyam", label: "Udyam (MSME) number", upper: true },
       { key: "dpiit_number", label: "DPIIT recognition number", upper: true },
       { key: "mii_class", label: "Make in India class", type: "select", options: MII_CLASSES },
@@ -80,6 +116,22 @@ export const VENDOR_SECTIONS = [
       { key: "bank_account_number", label: "Account number" },
       { key: "bank_ifsc", label: "IFSC", upper: true },
       { key: "bank_name", label: "Bank" },
+      { key: "bank_branch", label: "Branch", extra: true },
+      { key: "bank_account_type", label: "Account type", type: "select", options: BANK_ACCOUNT_TYPES, extra: true },
+    ],
+  },
+  {
+    title: "Consent",
+    fields: [
+      {
+        key: "decl_dpdp",
+        label: "Consents to processing of its data under the DPDP Act",
+        type: "select",
+        options: YES_NO,
+        bool: true,
+        extra: true,
+        wide: true,
+      },
     ],
   },
 ];
@@ -113,6 +165,13 @@ const PIN_RE = /^[0-9]{6}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TURNOVER_ROWS = 3;
 
+// A field's stored value on a vendor (API); bool fields as "yes" / "no".
+export function vendorValue(field, vendor) {
+  const value = field.extra ? vendor?.extra?.[field.key] : vendor?.[field.key];
+  if (field.bool && typeof value === "boolean") return value ? "yes" : "no";
+  return value;
+}
+
 // Value → display text for the read-only views.
 export function displayVendorValue(field, value) {
   if (value === null || value === undefined || value === "") return null;
@@ -140,7 +199,7 @@ function documentMap(documents) {
 export function vendorToForm(v) {
   const form = {};
   for (const f of FIELDS) {
-    const value = v?.[f.key];
+    const value = vendorValue(f, v);
     if (f.type === "list") form[f.key] = Array.isArray(value) ? value.join(", ") : "";
     else form[f.key] = value === null || value === undefined ? "" : String(value);
   }
@@ -163,11 +222,15 @@ function toInt(text) {
 
 // Form state → VendorIn body, plus per-field errors (the backend's rules).
 export function formToVendorIn(form) {
-  const body = {};
+  const body = { extra: {} };
   const errors = {};
   for (const f of FIELDS) {
     let text = String(form[f.key] ?? "").trim();
     if (f.upper) text = text.toUpperCase();
+    if (f.extra) {
+      if (text) body.extra[f.key] = f.bool ? text === "yes" : text;
+      continue;
+    }
     if (f.type === "list") {
       body[f.key] = text.split(",").map((s) => s.trim()).filter(Boolean);
       continue;
@@ -188,6 +251,15 @@ export function formToVendorIn(form) {
     errors.year_incorporated = "Enter a valid year.";
   }
   if (body.gstin && !GSTIN_RE.test(body.gstin)) errors.gstin = "Enter a valid 15-character GSTIN.";
+  const gstReg = body.extra.gst_registration;
+  if ((gstReg === "regular" || gstReg === "composition") && !body.gstin) {
+    errors.gstin = "GSTIN is required for a GST-registered vendor.";
+  } else if (gstReg === "not_registered" && body.gstin) {
+    errors.gstin = "Leave GSTIN empty when the vendor isn't registered under GST.";
+  }
+  if (body.extra.msme_registered === true && !body.msme_udyam) {
+    errors.msme_udyam = "Udyam number is required for an MSME-registered vendor.";
+  }
   if (body.pan && !PAN_RE.test(body.pan)) errors.pan = "Enter a valid PAN, e.g. ABCDE1234F.";
   if (body.bank_ifsc && !IFSC_RE.test(body.bank_ifsc)) errors.bank_ifsc = "Enter a valid IFSC, e.g. HDFC0001234.";
   if (body.pincode && body.country.toLowerCase() === "india" && !PIN_RE.test(body.pincode)) {

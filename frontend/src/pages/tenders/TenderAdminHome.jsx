@@ -161,7 +161,7 @@ function VendorsTab({ status, setStatus }) {
                 <tr key={v.id}>
                   <td data-label="Vendor">
                     <Link to={`/tender-admin/vendors/${v.id}`}>{v.legal_name}</Link>
-                    <div className="tp-dim">{ENTITY_LABEL[v.entity_type] || v.entity_type}</div>
+                    <div className="tp-dim">{ENTITY_LABEL[v.entity_type] || v.entity_type || "—"}</div>
                   </td>
                   <td data-label="GSTIN / PAN">
                     {v.gstin || "No GSTIN"}

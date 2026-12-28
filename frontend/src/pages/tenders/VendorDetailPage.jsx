@@ -155,7 +155,7 @@ export default function VendorDetailPage() {
       >
         <div className="tp-meta">
           <StatusChip status={v.status} />
-          <span>{ENTITY_LABEL[v.entity_type] || v.entity_type}</span>
+          <span>{ENTITY_LABEL[v.entity_type] || v.entity_type || "—"}</span>
           <span>Submitted {fmtDateTime(v.submitted_at)}</span>
           {v.reviewed_at && <span>Reviewed {fmtDateTime(v.reviewed_at)}</span>}
         </div>
