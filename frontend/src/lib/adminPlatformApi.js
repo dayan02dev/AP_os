@@ -15,8 +15,15 @@
 //   GET  /admin/platform/audit-log
 //   GET  /admin/platform/analytics/reviewer-calibration
 //   GET  /admin/platform/stats
+//   GET  /admin/platform/cohort-years
+//
+// Year scope: list / stats / batch / reviewer / rebalance calls carry the
+// portal's selected cohort year (lib/cohortYear.js) — `?year=` on reads,
+// `year` / `cohort_year` in the rebalance / batch-create bodies. With no year
+// picked nothing is sent and the backend uses its default cohort.
 
 import { api } from "./api.js";
+import { getSelectedYear, withYear } from "./cohortYear.js";
 
 function buildQuery(params) {
   const entries = Object.entries(params || {}).filter(
@@ -28,7 +35,9 @@ function buildQuery(params) {
 
 export const adminPlatformApi = {
   getPipeline: (params) =>
-    api.get(`/admin/platform/applications${buildQuery(params)}`),
+    api.get(`/admin/platform/applications${buildQuery(withYear(params))}`),
+
+  getCohortYears: () => api.get(`/admin/platform/cohort-years`),
 
   getApplication: (track, id) =>
     api.get(`/admin/platform/applications/${track}/${id}`),
@@ -54,8 +63,12 @@ export const adminPlatformApi = {
   patchMeta: (track, id, body) =>
     api.patch(`/admin/platform/applications/${track}/${id}/meta`, body),
 
-  getBatches: () => api.get(`/admin/platform/batches`),
-  createBatch: (body) => api.post(`/admin/platform/batches`, body),
+  getBatches: () => api.get(`/admin/platform/batches${buildQuery(withYear())}`),
+  createBatch: (body) => {
+    const year = getSelectedYear();
+    return api.post(`/admin/platform/batches`,
+      year == null || body?.cohort_year != null ? body : { ...body, cohort_year: year });
+  },
   renameBatch: (id, body) => api.patch(`/admin/platform/batches/${id}`, body),
   assignBatch: (id, body) =>
     api.post(`/admin/platform/batches/${id}/applications`, body),
@@ -70,9 +83,9 @@ export const adminPlatformApi = {
   unassignBatchReviewer: (batchId, reviewerId) =>
     api.del(`/admin/platform/batches/${batchId}/reviewers/${reviewerId}`),
 
-  getReviewers: () => api.get(`/admin/platform/reviewers`),
+  getReviewers: () => api.get(`/admin/platform/reviewers${buildQuery(withYear())}`),
   getReviewerApplications: (userId) =>
-    api.get(`/admin/platform/reviewers/${encodeURIComponent(userId)}/applications`),
+    api.get(`/admin/platform/reviewers/${encodeURIComponent(userId)}/applications${buildQuery(withYear())}`),
   bulkAssignReviewerApps: (userId, items) =>
     api.post(`/admin/platform/reviewers/${encodeURIComponent(userId)}/applications`, { items }),
   bulkRemoveReviewerApps: (userId, items) =>
@@ -83,7 +96,7 @@ export const adminPlatformApi = {
   // and keeps every review they submitted. See services/roster_removal.py.
   deleteReviewer: (id) =>
     api.del(`/admin/platform/reviewers/${encodeURIComponent(id)}`),
-  rebalance: (body) => api.post(`/admin/platform/reviewers/rebalance`, body || {}),
+  rebalance: (body) => api.post(`/admin/platform/reviewers/rebalance`, withYear(body)),
 
   getAuditLog: (params) =>
     api.get(`/admin/platform/audit-log${buildQuery(params)}`),
@@ -91,7 +104,7 @@ export const adminPlatformApi = {
   getCalibration: () =>
     api.get(`/admin/platform/analytics/reviewer-calibration`),
 
-  getStats: () => api.get(`/admin/platform/stats`),
+  getStats: () => api.get(`/admin/platform/stats${buildQuery(withYear())}`),
 
   // ─── Jury v2 ───────────────────────────────────────────────────────────
   getJurors: () => api.get(`/admin/platform/jurors`),

@@ -17,7 +17,8 @@
 import { pyRound } from "../../../lib/reviewScore.js";
 import { useMemo, useRef } from "react";
 import { LoadingState, ErrorState, Chip } from "./ui.jsx";
-import { relabelDisplayId, trackLabel, displayIdText } from "../../../lib/trackLabel.js";
+import { relabelDisplayId, trackLabel, displayIdText, isRdi } from "../../../lib/trackLabel.js";
+import RdiChip from "../../../components/RdiChip.jsx";
 import { RecoBadge, RECO_LABEL } from "../../../components/RecoCell.jsx";
 import { readStickyState, useStickyState, writeStickyState } from "../../../hooks/useStickyState.js";
 import {
@@ -167,7 +168,7 @@ export default function ReviewerQueue({ onOpen, initialDomain, navKey, queueAsyn
             />
           </div>
           <div className="lp-track-group">
-            {[["all", "All tracks"], ["tir", "TIR"], ["sip", "VIP"]].map(([v, label]) => (
+            {[["all", "All tracks"], ["tir", "TIR"], ["sip", "VIP"], ["rdi", "RDI"]].map(([v, label]) => (
               <button key={v} className={`lp-track-btn${track === v ? " active" : ""}`} onClick={() => setTrack(v)}>
                 {label}
               </button>
@@ -304,6 +305,7 @@ export default function ReviewerQueue({ onOpen, initialDomain, navKey, queueAsyn
                   <div style={{ fontWeight: 600, color: "var(--ink)", fontSize: 13, lineHeight: 1.3 }}>{s.name}</div>
                   <div style={{ fontSize: 11, color: "var(--ink-dim)", marginTop: 3, fontFamily: "var(--font-code)" }}>
                     {relabelDisplayId(s.applicationId)} · {s.track === "tir" ? "TIR" : "VIP"}
+                    {isRdi(s) && <RdiChip style={{ fontSize: 9.5, padding: "1px 6px" }} />}
                     {s.movedToTrack && (
                       <span title={`Moved to ${trackLabel(s.movedToTrack)}`}
                         style={{ marginLeft: 6, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.04em',

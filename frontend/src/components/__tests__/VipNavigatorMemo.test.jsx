@@ -452,3 +452,91 @@ describe("VipNavigatorMemo — percent cells, labels, empty questions", () => {
     expect(panel().textContent).not.toContain("@gmail.com");
   });
 });
+
+describe("VipNavigatorMemo — RDI Scheme sections", () => {
+  const RDI_MEMO = {
+    ...FIXTURE,
+    takeaways: { ...FIXTURE.takeaways, rdi_ask: "Most of the round is covered." },
+    sources: { ...FIXTURE.sources, rdi_ask: "Application; RDI project document" },
+    sections: {
+      ...FIXTURE.sections,
+      rdi_ask: {
+        rows: [
+          ["RDI ask (from the RDI project document)", "₹50,00,000", "AI extraction of the RDI project document"],
+          ["Seed Fund (CCPS)", "₹30,00,000", "Committed (named investor)"],
+          ["Uncovered", "₹20,00,000", "Round size less the RDI ask and named commitments"],
+        ],
+        total: "₹1,00,00,000",
+        uncovered: "₹20,00,000",
+        note: ["Instruments: CCPS."],
+      },
+      rdi_project: {
+        findings: ["Prototype tested at two plants."],
+        target: "A certified inspection robot.",
+        amount_asked: "[Needs founder verification]",
+        note: "",
+      },
+      rdi_funds: { rows: [["Hardware", "Robot arms", 60, "₹30 L"], ["Hiring", "", 40, "₹20 L"]], total: "₹50 L", note: "" },
+      rdi_questions: { questions: ["How was the pre-money valuation of ₹8,00,00,000 set?"] },
+    },
+  };
+
+  it("adds sections 11–14 after the ten for an RDI memo", () => {
+    setup({ memo: RDI_MEMO });
+    const buttons = within(nav()).getAllByRole("button");
+    expect(buttons).toHaveLength(15);
+    expect(buttons[10].textContent).toContain("11");
+    expect(buttons[10].textContent).toContain("RDI Scheme: the round");
+    expect(buttons[13].textContent).toContain("RDI Scheme: questions");
+    expect(buttons[14].textContent).toContain("Questions for the founders");
+    expect(screen.getByText("1 of 14 sections read")).toBeTruthy();
+  });
+
+  it("renders the round split, project, funds and questions", () => {
+    setup({ memo: RDI_MEMO });
+    fireEvent.click(navBtn("RDI Scheme: the round"));
+    expect(within(panel()).getByText("11 of 14 · RDI Scheme: the round")).toBeTruthy();
+    expect(within(panel()).getByRole("heading", { level: 4, name: "Most of the round is covered." })).toBeTruthy();
+    expect(within(panel()).getByText("Seed Fund (CCPS)")).toBeTruthy();
+    expect(within(panel()).getByText("₹1,00,00,000")).toBeTruthy();
+    expect(within(panel()).getByText("Instruments: CCPS.")).toBeTruthy();
+
+    fireEvent.click(navBtn("RDI Scheme: the project"));
+    expect(within(panel()).getByText("Prototype tested at two plants.")).toBeTruthy();
+    expect(within(panel()).getByText("A certified inspection robot.")).toBeTruthy();
+    // a missing amount is a founder-verification chip, never raw tag text
+    expect(within(panel()).getByText("To Verify")).toBeTruthy();
+    expect(panel().textContent).not.toContain("[Needs founder verification]");
+
+    fireEvent.click(navBtn("RDI Scheme: use of funds"));
+    expect(within(panel()).getByRole("img", { name: "RDI use of funds split" })).toBeTruthy();
+    expect(within(panel()).getByText("Robot arms")).toBeTruthy();
+    expect(within(panel()).getByText("60%")).toBeTruthy();
+    expect(within(panel()).getByText("₹50 L")).toBeTruthy();
+
+    fireEvent.click(navBtn("RDI Scheme: questions"));
+    expect(within(panel()).getByText("How was the pre-money valuation of ₹8,00,00,000 set?")).toBeTruthy();
+    expect(screen.getByText("5 of 14 sections read")).toBeTruthy();
+  });
+
+  it("says so when the RDI document gives no split of the funds", () => {
+    const memo = { ...RDI_MEMO, sections: { ...RDI_MEMO.sections, rdi_funds: { rows: [], total: "", note: "" } } };
+    setup({ memo });
+    fireEvent.click(navBtn("RDI Scheme: use of funds"));
+    expect(within(panel()).getByText("The RDI project document gives no split of the funds.")).toBeTruthy();
+    expect(within(panel()).queryByRole("img")).toBeNull();
+  });
+
+  it("shows no RDI sections for a non-RDI memo", () => {
+    setup();
+    expect(within(nav()).queryByRole("button", { name: /RDI Scheme/ })).toBeNull();
+  });
+
+  it("stacks the RDI sections in print", () => {
+    setup({ memo: RDI_MEMO });
+    act(() => { window.dispatchEvent(new Event("beforeprint")); });
+    const print = screen.getByTestId("vipnav-print");
+    expect(within(print).getByText("14 of 14 · RDI Scheme: questions")).toBeTruthy();
+    act(() => { window.dispatchEvent(new Event("afterprint")); });
+  });
+});

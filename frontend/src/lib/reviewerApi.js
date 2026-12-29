@@ -1,6 +1,10 @@
 // Wrapper for /reviewer/* endpoints. Mirrors leadershipApi.js shape.
+//
+// Queue / history / assignments carry the selected cohort year (`?year=`, see
+// lib/cohortYear.js); with none picked the backend uses its default cohort.
 
 import { api } from "./api.js";
+import { withYear } from "./cohortYear.js";
 
 function buildQuery(params) {
   const entries = Object.entries(params).filter(
@@ -11,7 +15,9 @@ function buildQuery(params) {
 }
 
 export const reviewerApi = {
-  listAssignments: () => api.get("/reviewer/assignments"),
+  listAssignments: () => api.get(`/reviewer/assignments${buildQuery(withYear())}`),
+  // { default_year, years: [...] } — counts are this reviewer's assignments.
+  getCohortYears: () => api.get("/reviewer/cohort-years"),
 
   getApplication: (track, id) =>
     api.get(`/reviewer/applications/${track}/${id}`),
@@ -30,7 +36,7 @@ export const reviewerApi = {
   listCompletedReviews: (params = {}) =>
     api.get(`/reviewer/reviews${buildQuery({ mine: true, locked: true, ...params })}`),
 
-  getQueue: () => api.get("/reviewer/queue"),
+  getQueue: () => api.get(`/reviewer/queue${buildQuery(withYear())}`),
   getContent: (track, id) =>
     api.get(`/reviewer/applications/${track}/${id}/content`),
   generateVipMemo: (track, id) =>
@@ -46,7 +52,7 @@ export const reviewerApi = {
     api.get(
       `/reviewer/applications/${track}/${id}/files/signed-url?storage_path=${encodeURIComponent(storagePath)}`,
     ),
-  getHistory: () => api.get("/reviewer/history"),
+  getHistory: () => api.get(`/reviewer/history${buildQuery(withYear())}`),
   // Other reviewers' submitted feedback + human admin comments, once the
   // caller has submitted their own review (contract C2).
   getPanelFeedback: (track, id) =>

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { adminPlatformApi } from "../lib/adminPlatformApi";
 import { icDocumentsApi } from "../lib/icDocumentsApi";
+import { useSelectedYear } from "../lib/cohortYear.js";
 import {
   adaptPipelineRow, adaptStats, adaptDetail, adaptReviewer,
   adaptReviewerApplication, adaptCalibrationRow, adaptAuditEntry, adaptBatch,
@@ -61,6 +62,10 @@ const LOADERS = {
   },
 };
 
+// Loads scoped to the selected cohort year (adminPlatformApi adds `?year=`):
+// these refetch when the year changes.
+const YEAR_SCOPED = new Set(["pipeline", "stats", "reviewers", "reviewerApplications", "batches"]);
+
 // `retries`: re-run a failed load (a timed-out / aborted request) up to that
 // many times, `retryDelayMs` apart, before surfacing the error.
 export function useAdminData(kind, params, { retries = 0, retryDelayMs = 1500 } = {}) {
@@ -68,6 +73,8 @@ export function useAdminData(kind, params, { retries = 0, retryDelayMs = 1500 } 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const key = JSON.stringify(params || {});
+  const selectedYear = useSelectedYear();
+  const year = YEAR_SCOPED.has(kind) ? selectedYear : null;
   // Latest-request-wins: an older load that resolves after a newer one must not
   // overwrite the newer data.
   const reqId = useRef(0);
@@ -82,7 +89,7 @@ export function useAdminData(kind, params, { retries = 0, retryDelayMs = 1500 } 
       .then((d) => { if (myReq === reqId.current) { setData(d); setError(null); } })
       .catch((e) => { if (myReq === reqId.current) setError(e); })
       .finally(() => { if (myReq === reqId.current) setLoading(false); });
-  }, [kind, key, retries, retryDelayMs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [kind, key, year, retries, retryDelayMs]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { reload(); }, [reload]);
   return { data, loading, error, reload };
 }

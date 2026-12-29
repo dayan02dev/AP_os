@@ -8,18 +8,17 @@
 //     Careers profile (careersProfile.js).
 //   Vendor: uploads the documents and registers (vendorSubmit.js); the
 //     registration then waits for procurement's approval.
-//   Innovator (TIR) / Startup (VIP): offered only while that intake is open
-//     (GET /auth/signup-options); the account then continues to the
-//     application portal. While closed, the track explains it.
+//   Innovator (TIR) / Startup (VIP): the account is created inside the
+//     application itself, so these open the TIR (/apply) and VIP (/apply-sip)
+//     application wizards.
 //
 // The page also carries the decision helper (Innovator or Startup?).
 // Deep links: ?as=innovator|startup|careers|vendor; the older ?track=tir|sip
-// and /apply-sip/signup preselect Innovator / Startup.
+// and /apply-sip/signup lead to the Innovator / Startup applications.
 
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../lib/api.js";
-import { signupOptions } from "../lib/auth.js";
 import { vendorApi } from "../lib/tendersApi.js";
 import { useAuth } from "../hooks/useAuth.jsx";
 import { usePageTheme } from "../hooks/usePageTheme.jsx";
@@ -98,7 +97,6 @@ export default function SignUpPage() {
   const [step, setStep] = useState(1);
   const [values, setValues] = useState({});
   const [errors, setErrors] = useState({});
-  const [options, setOptions] = useState(null);
   const [codeSentTo, setCodeSentTo] = useState(null); // email the 6-digit code went to
   const [code, setCode] = useState("");
   const [resendIn, setResendIn] = useState(0);
@@ -114,24 +112,12 @@ export default function SignUpPage() {
   const verifiedRef = useRef(null);
 
   useEffect(() => {
-    let live = true;
-    signupOptions()
-      .then((o) => live && setOptions(o))
-      // Unknown: offer the tracks; request-otp still refuses closed ones.
-      .catch(() => live && setOptions({ tir_open: true, sip_open: true }));
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  useEffect(() => {
     if (resendIn <= 0) return undefined;
     const t = setTimeout(() => setResendIn((s) => s - 1), 1000);
     return () => clearTimeout(t);
   }, [resendIn]);
 
   const tr = track ? TRACKS[track] : null;
-  const closed = !!(tr?.intake && options && options[tr.intake] === false);
   const steps = tr?.steps || [];
   const n = steps.length;
   const cur = steps[step - 1];
@@ -150,6 +136,10 @@ export default function SignUpPage() {
     setDone(null);
   };
   const pick = (key) => {
+    if (TRACKS[key].home) {
+      navigate(TRACKS[key].home);
+      return;
+    }
     setTrack(key);
     resetFlow();
     scrollTop();
@@ -253,19 +243,9 @@ export default function SignUpPage() {
     });
   };
 
-  const finishApplicant = async (me) => {
-    if (!me?.password_set) {
-      setBusy("Saving your password…");
-      await setPassword(values.password);
-    }
-    const nextOk = nextParam && (nextParam === tr.home || nextParam.startsWith(`${tr.home}/`));
-    navigate(nextOk ? nextParam : tr.home, { replace: true });
-  };
-
   const finish = async (me) => {
     if (track === "careers") await finishCareers(me);
-    else if (track === "vendor") await finishVendor();
-    else await finishApplicant(me);
+    else await finishVendor();
   };
 
   const createAccount = async () => {
@@ -302,7 +282,7 @@ export default function SignUpPage() {
         await signInWithPassword(loginEmail, values.password);
         await finish({ ...me, password_set: true });
       }
-      if (track === "careers" || track === "vendor") scrollTop();
+      scrollTop();
     } catch (err) {
       const fields = err instanceof ApiError ? err.details?.fields : null;
       const detail = fields ? Object.values(fields).join(" ") : "";
@@ -337,6 +317,9 @@ export default function SignUpPage() {
   const pct = n ? `${(step / n) * 100}%` : "0%";
   const stepsLeft = step < n ? `${n - step} ${n - step === 1 ? "step" : "steps"} left` : "Last step";
   const nextLabel = !isLogin ? "Continue" : codeSentTo === loginEmail ? "Confirm and create account" : "Create my account";
+
+  // Innovator and Startup sign up inside their application.
+  if (tr?.home) return <Navigate to={tr.home} replace />;
 
   return (
     <SitePage>
@@ -399,28 +382,7 @@ export default function SignUpPage() {
             )}
           </div>
 
-          {tr && closed && (
-            <div className="sg-closed">
-              <div className="sg-card">
-                <div className="sg-kicker">{tr.program} applications</div>
-                <h2 className="sg-h">Applications are closed right now.</h2>
-                <p className="sg-intro">
-                  New {tr.program} accounts open with the next call for applications. If you have already applied, sign in with
-                  the email you used to see your application.
-                </p>
-                <div className="cp-nav">
-                  <a className="btn btn-ghost" href={tr.about}>
-                    About {tr.program}
-                  </a>
-                  <Link className="btn btn-primary" to={`/apply/signin${tr.otp === "sip" ? "?track=sip" : ""}`}>
-                    Sign in <span className="arrow">→</span>
-                  </Link>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {tr && !closed && !done && cur && (
+          {tr && !done && cur && (
             <div className="sg-shell" ref={cardRef}>
               <aside className="sg-side" aria-label="Application steps">
                 <div className="sg-side-hd">
@@ -599,7 +561,7 @@ export default function SignUpPage() {
           </p>
           <div className="dq-note">
             <b style={{ flex: "none" }}>NOTE:</b>
-            <span>Remember, multiple entries in different sections would account for automatic rejections.</span>
+            <span>You can apply to TIR and VIP at the same time. Each programme accepts one application from you every 4 months.</span>
           </div>
           {!dqOpen ? (
             <button

@@ -7,13 +7,11 @@
 // show(values): whether the field applies, given the answers so far.
 // check(value, values): an error message, or nothing when the value is fine.
 //
-// Innovator and Startup accounts open only while their intake is open; their
-// applications are filled in the application portal, so their sign-up is the
-// login step alone.
+// Innovator and Startup accounts are created inside their applications
+// (pages/apply): those tracks only carry `home`, the application to open.
 
 import { checkPasswordRules } from "../../validators.jsx";
 
-const SITE = "https://www.artpark.in";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+?[\d\s\-().]{7,24}$/;
 const digits = (v) => (String(v || "").match(/\d/g) || []).length;
@@ -537,23 +535,13 @@ export const TRACKS = {
     name: "Innovator",
     sub: "Technology Innovator in Residence",
     img: "/signup/prog-soldering.jpg",
-    otp: "tir",
-    intake: "tir_open",
-    program: "TIR",
     home: "/apply",
-    about: `${SITE}/about/programs/tir`,
-    steps: [LOGIN_STEP],
   },
   startup: {
     name: "Startup",
     sub: "Startups joining ARTPARK, including the Venture Incubation Programme",
     img: "/signup/startup-lab.jpg",
-    otp: "sip",
-    intake: "sip_open",
-    program: "VIP",
     home: "/apply-sip",
-    about: `${SITE}/about/programs/vip`,
-    steps: [LOGIN_STEP],
   },
   careers: {
     name: "Careers",

@@ -26,9 +26,11 @@ import { useNavigate, useParams } from "react-router-dom";
 import { readVipMemo, writeVipMemo } from "../../lib/vipMemoCache.js";
 import { leadershipApi } from "../../lib/leadershipApi.js";
 import { printWithTitle } from "../../lib/printDocument.js";
-import { trackLabel, relabelDisplayId } from "../../lib/trackLabel.js";
+import { trackLabel, relabelDisplayId, isRdi } from "../../lib/trackLabel.js";
+import { applicationsYearLabel } from "../../lib/cohortYear.js";
+import OtherApplicationsList from "../../components/OtherApplicationsList.jsx";
 import { moveBadgeText } from "../../lib/trackMove";
-import { schemaFor } from "./applicationSchemas.js";
+import { schemaFor, withRdi } from "./applicationSchemas.js";
 import { statusLabel } from "./pipelineStages.js";
 import { ID_LIST_EVENT, readReviewIdList } from "./reviewNav.js";
 import ReviewHeader from "./review/ReviewHeader.jsx";
@@ -153,6 +155,7 @@ export default function ReviewApplicationPage() {
   const assignments = detail?.reviewer_assignments || [];
   const history = detail?.status_history || [];
   const adminDecisions = detail?.admin_decisions || [];
+  const otherApps = Array.isArray(detail?.other_applications) ? detail.other_applications : [];
   // Reviewer names the detail already carries, for History actors the
   // backend didn't name.
   const actorNames = useMemo(() => {
@@ -324,6 +327,8 @@ export default function ReviewApplicationPage() {
         asideCollapsed={asideCollapsed}
         onExport={handleExportPdf}
         canExport={!!detail}
+        cohortLabel={applicationsYearLabel(detail?.cohort_year ?? application?.cohort_year)}
+        isRdi={isRdi(detail)}
       />
       {moveBadgeText(nativeTrack, detail?.moved_to_track) && (
         <span style={{ marginLeft: 12, fontSize: 10.5, fontWeight: 700, letterSpacing: '0.06em',
@@ -371,10 +376,20 @@ export default function ReviewApplicationPage() {
                   <ApplicationTab
                     key={id}
                     schema={schema}
-                    application={application}
+                    application={withRdi(application, detail.rdi)}
                     applicationId={id}
                     signedUrl={(appId, path) => leadershipApi.fileSignedUrl(appId, path)}
                   />
+                )}
+                {tab === "application" && otherApps.length > 0 && (
+                  <section className="sec-block">
+                    <h2 className="sec-block-title">Other applications from this applicant</h2>
+                    <OtherApplicationsList
+                      apps={otherApps}
+                      statusLabel={statusLabel}
+                      onOpen={(a) => navigate(`/leadership/applications/${a.track}/${a.id}/review`)}
+                    />
+                  </section>
                 )}
                 {/* Legacy VIP memo: Application tab only, never in print. The v2
                     Navigator above replaces it (and prints stacked) when it loads. */}

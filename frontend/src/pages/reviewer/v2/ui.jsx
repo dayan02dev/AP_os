@@ -176,7 +176,8 @@ export function weightedOverall(scores) {
   return wsum ? pyRound(total / wsum, 2) : 0;
 }
 
-export const COHORT_LABEL = "TIR + VIP cohort 2026";
+// The cohort year follows it in the header (CohortYearPicker).
+export const COHORT_LABEL = "TIR + VIP cohort";
 
 export function initialsOf(name, email) {
   const src = (name || "").trim();

@@ -5,7 +5,6 @@ import AppRoutes from "./router.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import IdleLogout from "./components/IdleLogout.jsx";
 import { AuthProvider } from "./hooks/useAuth.jsx";
-import { ApplicationProvider } from "./hooks/useApplication.jsx";
 import { ToastProvider } from "./hooks/useToast.jsx";
 import "./styles.css";
 
@@ -15,10 +14,8 @@ ReactDOM.createRoot(document.getElementById("root")).render(
       <BrowserRouter>
         <ToastProvider>
           <AuthProvider>
-            <ApplicationProvider>
-              <IdleLogout />
-              <AppRoutes />
-            </ApplicationProvider>
+            <IdleLogout />
+            <AppRoutes />
           </AuthProvider>
         </ToastProvider>
       </BrowserRouter>

@@ -16,6 +16,8 @@ import { useAuth } from "../../../hooks/useAuth.jsx";
 import { useAsync } from "../../../hooks/useAsync.js";
 import { reviewerApi } from "../../../lib/reviewerApi.js";
 import { displayIdText } from "../../../lib/trackLabel.js";
+import { getEffectiveYear, useSelectedYear } from "../../../lib/cohortYear.js";
+import CohortYearPicker from "../../../components/CohortYearPicker.jsx";
 import {
   applyQueueFilters,
   isInactive,
@@ -109,6 +111,11 @@ function downloadCsv(table, filename) {
 
 const inactiveLabel = (s) => (s.closed ? "Closed" : s.detached ? "Unassigned" : "");
 
+// "reviewer-queue-TIR-VIP-2027.csv" — the selected cohort year.
+export function reviewerCsvFilename(kind, year = getEffectiveYear()) {
+  return `reviewer-${kind}-TIR-VIP${year ? `-${year}` : ""}.csv`;
+}
+
 // Queue CSV. From My Queue it is exactly what the table shows (the queue's
 // sticky filters + sort, inactive rows only when "Show inactive" is on). From
 // the dashboard it is every row, like the dashboard tiles, with inactive rows
@@ -136,7 +143,7 @@ export function queueCsvRows(queue, tab) {
 
 async function exportReviewerQueueCsv(tab) {
   const queue = await reviewerApi.getQueue();
-  downloadCsv(queueCsvRows(queue, tab), "reviewer-queue-TIR-VIP-2026.csv");
+  downloadCsv(queueCsvRows(queue, tab), reviewerCsvFilename("queue"));
 }
 
 // My Queue badge: rows the queue shows by default — closed (rejected) and
@@ -172,8 +179,11 @@ async function exportReviewerHistoryCsv() {
     e.degraded = true;
     throw e;
   }
-  downloadCsv(historyCsvRows(data && data.rows), "reviewer-history-TIR-VIP-2026.csv");
+  downloadCsv(historyCsvRows(data && data.rows), reviewerCsvFilename("history"));
 }
+
+const fetchReviewerCohortYears = () => reviewerApi.getCohortYears();
+
 // ── Cohort page header ─────────────────────────────────────────────────
 function ReviewerCohortHeader({ tab }) {
   const [exporting, setExporting] = useState(false);
@@ -209,7 +219,7 @@ function ReviewerCohortHeader({ tab }) {
       <div className="lp-header-row">
         <div>
           <h1 className="lp-cohort-title">
-            {COHORT_LABEL.replace(/ 2026$/, "")} <span className="lp-year">2026</span>
+            {COHORT_LABEL} <CohortYearPicker fetchYears={fetchReviewerCohortYears} />
           </h1>
         </div>
         <div style={{ marginTop: 4 }}>
@@ -267,9 +277,11 @@ export default function ReviewerPortal({ tab = "dashboard" }) {
   // without it a switch Dashboard -> History -> My Queue kept showing apps an
   // admin had since removed.
   const needsQueue = tab !== "eval";
+  // The selected cohort year scopes the queue (reviewerApi adds `?year=`).
+  const year = useSelectedYear();
   const queueAsync = useAsync(
     () => (needsQueue ? reviewerApi.getQueue() : Promise.resolve(null)),
-    [needsQueue, tab],
+    [needsQueue, tab, year],
   );
   const queueCount = queueBadgeCount(queueAsync.data);
 

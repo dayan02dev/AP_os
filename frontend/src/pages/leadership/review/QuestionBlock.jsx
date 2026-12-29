@@ -13,6 +13,7 @@ import DeclarationAnswer from "./answers/DeclarationAnswer.jsx";
 import TeamListAnswer from "./answers/TeamListAnswer.jsx";
 import CapTableAnswer from "./answers/CapTableAnswer.jsx";
 import LinkAnswer from "./answers/LinkAnswer.jsx";
+import { InrAnswer, InvestorsAnswer, RdiExtractionAnswer } from "./answers/RdiAnswers.jsx";
 
 function renderAnswer(question, application, applicationId, signedUrl) {
   const value = application ? application[question.key] : undefined;
@@ -34,6 +35,12 @@ function renderAnswer(question, application, applicationId, signedUrl) {
       return <CapTableAnswer value={value} />;
     case "link":
       return <LinkAnswer value={value} />;
+    case "inr":
+      return <InrAnswer value={value} />;
+    case "investors":
+      return <InvestorsAnswer value={value} />;
+    case "rdi_extraction":
+      return <RdiExtractionAnswer value={value} />;
     case "text":
     default:
       return <TextAnswer value={value} />;
@@ -43,11 +50,13 @@ function renderAnswer(question, application, applicationId, signedUrl) {
 export default function QuestionBlock({ question, application, applicationId, signedUrl }) {
   const chipLabel = question.required ? "Required" : "Optional";
   const chipClass = question.required ? "required" : "optional";
+  // `required: null` = not a question the applicant answered (e.g. the AI's
+  // reading of a document): no Required / Optional chip.
   return (
     <div className="q-block">
       <div className="q-block-head">
         {question.number && <span className="q-block-num">{question.number} →</span>}
-        <span className={`q-block-chip ${chipClass}`}>{chipLabel}</span>
+        {question.required !== null && <span className={`q-block-chip ${chipClass}`}>{chipLabel}</span>}
       </div>
       <h3 className="q-block-label">{question.label}</h3>
       {question.help && <p className="q-block-help">{question.help}</p>}

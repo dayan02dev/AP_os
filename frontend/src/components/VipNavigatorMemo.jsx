@@ -1,7 +1,8 @@
 // VipNavigatorMemo — the "VIP memo · Navigator" for the pilot VIP applications.
 // Renders the v2 memo JSON (backend ai_screening.sections.vip_memo_v2; contract
-// in the VIP memo schema): header, snapshot, then a section rail (01–10 +
-// Questions) beside one panel at a time. Long text may be a string or a list of
+// in the VIP memo schema): header, snapshot, then a section rail (01–10, then
+// 11–14 RDI Scheme sections for RDI applications, + Questions) beside one panel
+// at a time. Long text may be a string or a list of
 // bullet points (an item may be [lead, ...sub-points]). Reading progress is kept
 // per viewer in localStorage. For print, every section is stacked.
 import React, { useCallback, useEffect, useState } from "react";
@@ -14,7 +15,8 @@ const VERIFY_RE = /\s*\[Needs AI cross-verification\]/g;
 const TAG_RE = /(\[Needs founder verification\]|\[Needs AI cross-verification\]|\[To be confirmed\])/;
 const isTagged = (v) => TAG_RE.test(String(v ?? ""));
 const ORDER = ["what", "why", "product", "tech", "competitors", "market", "team", "milestones", "funds", "risks"];
-const SEQUENCE = [...ORDER, "questions"];
+// RDI Scheme sections: only memos of RDI applications carry them (after the ten).
+const RDI_ORDER = ["rdi_ask", "rdi_project", "rdi_funds", "rdi_questions"];
 const TITLES = {
   what: "What the company does",
   why: "Why it matters",
@@ -26,6 +28,10 @@ const TITLES = {
   milestones: "12-month plan",
   funds: "Use of funds",
   risks: "Risks and how they're handled",
+  rdi_ask: "RDI Scheme: the round",
+  rdi_project: "RDI Scheme: the project",
+  rdi_funds: "RDI Scheme: use of funds",
+  rdi_questions: "RDI Scheme: questions",
   questions: "Questions for the founders",
 };
 const SHADES = ["1", ".78", ".56", ".38", ".2"];
@@ -181,6 +187,42 @@ const Note = ({ children }) => {
   if (!Array.isArray(children)) return <p className="m3-note"><T>{children}</T></p>;
   return <div className="m3-note"><Points value={children} /></div>;
 };
+/** A labelled paragraph (string) or labelled bullets (list). */
+const Labeled = ({ label, children }) => {
+  if (blank(children)) return null;
+  if (!Array.isArray(children)) return <p className="m3-p"><b>{label}</b> <T>{children}</T></p>;
+  return <div className="m3-block"><b className="m3-lbl">{label}</b><Points value={children} /></div>;
+};
+const Total = ({ label, children }) => (
+  <div className="m3-total">
+    <span className="k">{label}</span>
+    <div className={`n${flat(children).length > 48 ? " long" : ""}`}><Points value={children} className={null} /></div>
+  </div>
+);
+
+/** Rows [category, key items, percent, amount] as a split bar + legend. */
+function FundsSplit({ rows, label }) {
+  return (
+    <>
+      <div className="m3-stack" role="img" aria-label={label}>
+        {rows.map((r, i) => (pctNum(r[2]) == null ? null : (
+          <i key={i} title={flat(r[0])}
+            style={{ width: `${pctNum(r[2])}%`, background: `rgba(50,19,183,${SHADES[i % 5]})` }} />
+        )))}
+      </div>
+      <div className="m3-legend">
+        {rows.map((r, i) => (
+          <div key={i}>
+            <span className="sw" style={{ background: `rgba(50,19,183,${SHADES[i % 5]})` }} />
+            <span className="c"><T>{r[0]}</T>{!blank(r[1]) && <span className="sm"><T>{r[1]}</T></span>}</span>
+            <span className="p">{blank(r[2]) ? "—" : <T>{pctText(r[2])}</T>}</span>
+            <span className="a"><T>{r[3]}</T></span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
 
 const BODY = {
   what: (m, s) => (
@@ -327,34 +369,13 @@ const BODY = {
       <Note>{s.note}</Note>
     </>
   ),
-  funds: (m, s) => {
-    const rows = arr(s.rows).map(arr);
-    return (
-      <>
-        <div className="m3-stack" role="img" aria-label="Use of funds split">
-          {rows.map((r, i) => (pctNum(r[2]) == null ? null : (
-            <i key={i} title={flat(r[0])}
-              style={{ width: `${pctNum(r[2])}%`, background: `rgba(50,19,183,${SHADES[i % 5]})` }} />
-          )))}
-        </div>
-        <div className="m3-legend">
-          {rows.map((r, i) => (
-            <div key={i}>
-              <span className="sw" style={{ background: `rgba(50,19,183,${SHADES[i % 5]})` }} />
-              <span className="c"><T>{r[0]}</T>{!blank(r[1]) && <span className="sm"><T>{r[1]}</T></span>}</span>
-              <span className="p">{blank(r[2]) ? "—" : <T>{pctText(r[2])}</T>}</span>
-              <span className="a"><T>{r[3]}</T></span>
-            </div>
-          ))}
-        </div>
-        <div className="m3-total">
-          <span className="k">Total</span>
-          <div className={`n${flat(s.total).length > 48 ? " long" : ""}`}><Points value={s.total} className={null} /></div>
-        </div>
-        <Note>{s.note}</Note>
-      </>
-    );
-  },
+  funds: (m, s) => (
+    <>
+      <FundsSplit rows={arr(s.rows).map(arr)} label="Use of funds split" />
+      <Total label="Total">{s.total}</Total>
+      <Note>{s.note}</Note>
+    </>
+  ),
   risks: (m, s) => (
     <div className="m3-cards one">
       {arr(s.rows).map((r, i) => {
@@ -369,6 +390,39 @@ const BODY = {
       })}
     </div>
   ),
+  rdi_ask: (m, s) => (
+    <>
+      {arr(s.rows).length > 0 && (
+        <Table head={["Part of the round", "Amount", "Note"]} rows={arr(s.rows).map(arr)} numeric={[1]} />
+      )}
+      {!blank(s.total) && <Total label="Total round">{s.total}</Total>}
+      <Short label="Uncovered:">{s.uncovered}</Short>
+      <Note>{s.note}</Note>
+    </>
+  ),
+  rdi_project: (m, s) => (
+    <>
+      <Short label="Amount asked:">{s.amount_asked}</Short>
+      <Labeled label="Where the project stands:">{s.findings}</Labeled>
+      <Labeled label="What the project targets:">{s.target}</Labeled>
+      <Note>{s.note}</Note>
+    </>
+  ),
+  rdi_funds: (m, s) => {
+    const rows = arr(s.rows).map(arr);
+    return (
+      <>
+        {rows.length > 0
+          ? <FundsSplit rows={rows} label="RDI use of funds split" />
+          : blank(s.note) && <p className="m3-p">The RDI project document gives no split of the funds.</p>}
+        {!blank(s.total) && <Total label="Total">{s.total}</Total>}
+        <Note>{s.note}</Note>
+      </>
+    );
+  },
+  rdi_questions: (m, s) => (arr(s.questions).length === 0
+    ? <p className="m3-p">No RDI questions were generated.</p>
+    : <ol className="mc-qs">{arr(s.questions).map((q, i) => <li key={i}><T>{q}</T></li>)}</ol>),
   questions: (m) => (arr(m.questions).length === 0
     ? <p className="m3-p">No founder questions were generated.</p>
     : (
@@ -379,16 +433,22 @@ const BODY = {
     )),
 };
 
-function sectionLabel(k) {
-  return k === "questions" ? `Next step · ${TITLES.questions}` : `${pad(ORDER.indexOf(k) + 1)} of ${ORDER.length} · ${TITLES[k]}`;
+/** The numbered sections of this memo: the ten, then the RDI ones it carries. */
+function orderOf(memo) {
+  const secs = obj(memo?.sections);
+  return [...ORDER, ...RDI_ORDER.filter((k) => secs[k] && typeof secs[k] === "object" && !Array.isArray(secs[k]))];
 }
 
-function SectionContent({ memo, k }) {
+function sectionLabel(k, order) {
+  return k === "questions" ? `Next step · ${TITLES.questions}` : `${pad(order.indexOf(k) + 1)} of ${order.length} · ${TITLES[k]}`;
+}
+
+function SectionContent({ memo, k, order }) {
   const say = k === "questions" ? "What to ask before deciding." : obj(memo.takeaways)[k];
   const src = k === "questions" ? null : obj(memo.sources)[k];
   return (
     <>
-      <span className="m3-eyebrow">{sectionLabel(k)}</span>
+      <span className="m3-eyebrow">{sectionLabel(k, order)}</span>
       {say && <h4 className="mc-say"><T>{say}</T></h4>}
       {!blank(src) && <span className="m3-src">Sources · <T>{scrub(Array.isArray(src) ? src.join(" · ") : src)}</T></span>}
       {BODY[k](memo, obj(obj(memo.sections)[k]))}
@@ -432,7 +492,7 @@ export default function VipNavigatorMemo({ memo, appId, onDownload }) {
 
   const go = useCallback((k) => {
     setCur(k);
-    if (ORDER.includes(k)) {
+    if (k !== "questions") {
       setRead((prev) => {
         if (prev[k]) return prev;
         const next = { ...prev, [k]: 1 };
@@ -456,18 +516,20 @@ export default function VipNavigatorMemo({ memo, appId, onDownload }) {
   if (!memo) return null;
   const name = memo.name || "This company";
   const files = new Set(arr(memo.source_files).map(String)).size;
-  const done = ORDER.filter((k) => read[k]).length;
-  const i = SEQUENCE.indexOf(cur);
-  const prev = i > 0 ? SEQUENCE[i - 1] : null;
-  const next = i < SEQUENCE.length - 1 ? SEQUENCE[i + 1] : null;
+  const order = orderOf(memo);
+  const sequence = [...order, "questions"];
+  const done = order.filter((k) => read[k]).length;
+  const i = sequence.indexOf(cur);
+  const prev = i > 0 ? sequence[i - 1] : null;
+  const next = i < sequence.length - 1 ? sequence[i + 1] : null;
 
   const onKeyDown = (e) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     if (/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || "")) return;
     e.preventDefault();
     e.stopPropagation();
-    const j = e.key === "ArrowRight" ? Math.min(SEQUENCE.length - 1, i + 1) : Math.max(0, i - 1);
-    if (j !== i) go(SEQUENCE[j]);
+    const j = e.key === "ArrowRight" ? Math.min(sequence.length - 1, i + 1) : Math.max(0, i - 1);
+    if (j !== i) go(sequence[j]);
   };
 
   return (
@@ -498,9 +560,9 @@ export default function VipNavigatorMemo({ memo, appId, onDownload }) {
 
       {printing ? (
         <div className="vipnav-print" data-testid="vipnav-print">
-          {SEQUENCE.map((k) => (
+          {sequence.map((k) => (
             <section className="mc-panel vipnav-print-section" key={k}>
-              <SectionContent memo={memo} k={k} />
+              <SectionContent memo={memo} k={k} order={order} />
             </section>
           ))}
         </div>
@@ -508,20 +570,20 @@ export default function VipNavigatorMemo({ memo, appId, onDownload }) {
         <div className="mc-pane">
           <nav className="mc-nav" aria-label="Memo sections">
             <div className="mc-progress">
-              <span>{done} of {ORDER.length} sections read</span>
-              <span className="bar"><i style={{ width: `${(done / ORDER.length) * 100}%` }} /></span>
+              <span>{done} of {order.length} sections read</span>
+              <span className="bar"><i style={{ width: `${(done / order.length) * 100}%` }} /></span>
             </div>
-            {SEQUENCE.map((k) => (
+            {sequence.map((k) => (
               <button type="button" key={k} className="mc-navbtn"
                 aria-current={k === cur ? "true" : undefined} onClick={() => go(k)}>
-                <span className="n">{k === "questions" ? "" : pad(ORDER.indexOf(k) + 1)}</span>
+                <span className="n">{k === "questions" ? "" : pad(order.indexOf(k) + 1)}</span>
                 <span>{TITLES[k]}</span>
                 {read[k] && <span className="meta" aria-label="read">✓</span>}
               </button>
             ))}
           </nav>
           <div className="mc-panel" data-testid="vipnav-panel">
-            <SectionContent memo={memo} k={cur} />
+            <SectionContent memo={memo} k={sequence.includes(cur) ? cur : "what"} order={order} />
             <div className="mc-foot">
               {prev ? (
                 <button type="button" className="m3-btn" onClick={() => go(prev)}>← {TITLES[prev]}</button>

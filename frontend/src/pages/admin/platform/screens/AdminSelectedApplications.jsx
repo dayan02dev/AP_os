@@ -33,6 +33,8 @@ import { adminPlatformApi } from "../../../../lib/adminPlatformApi";
 import { icDocumentsApi } from "../../../../lib/icDocumentsApi";
 import { stampSignature, formatSignedAt } from "../../../../lib/pdfSign";
 import { displayIdText, trackLabel } from "../../../../lib/trackLabel.js";
+import { matchesTrack } from "../helpers/adminHelpers.js";
+import RdiChip from "../../../../components/RdiChip.jsx";
 import { PageHead } from "../shell/osAtoms";
 import { LoadingState, ErrorState } from "../ui.jsx";
 import ListToolbar from "./ListToolbar";
@@ -616,7 +618,7 @@ export function AdminSelectedApplications({ goDetail, onChanged } = {}) {
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return all
-      .filter((s) => track === "all" || s.track === track)
+      .filter((s) => matchesTrack(s, track))
       .filter((s) => decision === "all"
         || decisionStateOf(s, docsFor(s)) === decision)
       .filter((s) => matchesSearch(s, q))
@@ -634,7 +636,7 @@ export function AdminSelectedApplications({ goDetail, onChanged } = {}) {
   const decisionCounts = useMemo(() => {
     const m = { all: 0, pending: 0, accepted: 0 };
     const q = search.trim().toLowerCase();
-    all.filter((s) => (track === "all" || s.track === track) && matchesSearch(s, q)).forEach((s) => {
+    all.filter((s) => matchesTrack(s, track) && matchesSearch(s, q)).forEach((s) => {
       m.all += 1;
       const st = decisionStateOf(s, docsFor(s));
       if (st in m) m[st] += 1;
@@ -674,7 +676,7 @@ export function AdminSelectedApplications({ goDetail, onChanged } = {}) {
         searchPlaceholder="Search project, org, founder, email, industry or ID…"
         segments={[
           { ariaLabel: "Filter by track", value: track, onChange: setTrack,
-            options: [["all", "All tracks"], ["tir", "TIR"], ["sip", "VIP"]] },
+            options: [["all", "All tracks"], ["tir", "TIR"], ["sip", "VIP"], ["rdi", "RDI"]] },
           { ariaLabel: "Filter by decision", value: decision, onChange: setDecision,
             options: [["all", "All"], ["pending", "Pending"], ["accepted", "Accepted"]]
               .map(([v, label]) => [v, docs.data && pipeline.data && offeredPipeline.data
@@ -759,6 +761,7 @@ export function AdminSelectedApplications({ goDetail, onChanged } = {}) {
                       >
                         {trackLabel(s.track)}
                       </span>
+                      {s.isRdi && <RdiChip />}
                     </td>
                     <td className="os-text-soft">{s.domain || "—"}</td>
                     <td className="num">

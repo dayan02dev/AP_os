@@ -1,6 +1,9 @@
 import React, { useState, useRef } from "react";
+import { useEffectiveYear } from "../../../../lib/cohortYear.js";
 
-export function Topbar({ portal, user, role, cohort='TIR Cohort 2026', onBell }) {
+export function Topbar({ portal, user, role, cohort, onBell }) {
+  const year = useEffectiveYear();
+  const cohortLabel = cohort ?? `TIR + VIP cohort${year ? ` ${year}` : ''}`;
   return (
     <div className="os-topbar">
       <div className="os-brand">
@@ -12,7 +15,7 @@ export function Topbar({ portal, user, role, cohort='TIR Cohort 2026', onBell })
       <span className="os-portal-tag">{portal}</span>
       <div className="os-spacer" />
       <div className="os-cohort">
-        <span>{cohort}</span>
+        <span>{cohortLabel}</span>
         <span className="caret">▾</span>
       </div>
       <div className="os-bell" onClick={onBell} title="Notifications">

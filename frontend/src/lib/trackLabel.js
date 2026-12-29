@@ -7,6 +7,14 @@ export function trackLabel(track) {
   return (track || "").toUpperCase();
 }
 
+// RDI Scheme application: a VIP (`sip`) application that also applied for RDI
+// — never a track of its own. The backend sends `is_rdi` on every
+// application-returning payload (camel-cased `isRdi` on the reviewer queue's
+// camel rows). Adapted admin rows carry `isRdi`.
+export function isRdi(item) {
+  return Boolean(item && (item.is_rdi ?? item.isRdi));
+}
+
 // Relabel a backend-sent display id ("SIP-26710" → "VIP-26710") for display.
 // Leaves "TIR-…" and anything else untouched. Empty-safe.
 export function relabelDisplayId(displayId) {

@@ -9,7 +9,7 @@
 // myReco, closed, detached }.
 
 import { readStickyState } from "../hooks/useStickyState.js";
-import { relabelDisplayId } from "./trackLabel.js";
+import { relabelDisplayId, isRdi } from "./trackLabel.js";
 
 export const QUEUE_SCOPE = "reviewer.queue";
 
@@ -37,6 +37,11 @@ export function readQueueFilters() {
 
 export const effTrack = (s) => s.movedToTrack || s.track;
 
+// Track filter: "tir" / "sip" on the effective track; "rdi" = RDI Scheme
+// applications, which stay in VIP (so they also match "sip").
+export const matchesTrack = (s, track) =>
+  track === "all" || (track === "rdi" ? isRdi(s) : effTrack(s) === track);
+
 /** Closed (rejected after review) or detached (assignment gone) rows. They are
  *  hidden from the queue by default and never part of Prev/Next. */
 export const isInactive = (s) => Boolean(s && (s.closed || s.detached));
@@ -57,7 +62,7 @@ function matchesSearch(s, search) {
 /** Does one row pass every active filter? `except` names one facet to skip
  *  ("track" | "status" | "stage" | "domain" | "reco"), for facet counts. */
 export function matchesQueueFilters(s, f, except = null) {
-  if (except !== "track" && f.track !== "all" && effTrack(s) !== f.track) return false;
+  if (except !== "track" && !matchesTrack(s, f.track)) return false;
   if (!matchesSearch(s, f.search)) return false;
   if (except !== "status" && f.status !== "all" && s.reviewStatus !== f.status) return false;
   if (except !== "stage" && f.stage !== "all" && s.stage !== f.stage) return false;
@@ -169,7 +174,7 @@ export function queueNavigation(rows, f, appId, { anchorRow = null } = {}) {
   return { prev, next, upNext, remaining, hasPosition: true, browsing };
 }
 
-const TRACK_LABEL = { tir: "TIR", sip: "VIP" };
+const TRACK_LABEL = { tir: "TIR", sip: "VIP", rdi: "RDI" };
 const STATUS_LABEL = { "not-started": "Not started", draft: "Draft", submitted: "Submitted" };
 const RECO_LABEL = { yes: "Yes", maybe: "Maybe", no: "No", none: "None" };
 

@@ -15,7 +15,10 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth.jsx";
 import { leadershipApi } from "../../lib/leadershipApi.js";
 import { fmtRelative } from "../../lib/timeFmt.js";
-import { trackLabel, relabelDisplayId, displayIdText, movedMarker } from "../../lib/trackLabel.js";
+import { trackLabel, relabelDisplayId, displayIdText, movedMarker, isRdi } from "../../lib/trackLabel.js";
+import { getEffectiveYear, useSelectedYear } from "../../lib/cohortYear.js";
+import CohortYearPicker from "../../components/CohortYearPicker.jsx";
+import RdiChip from "../../components/RdiChip.jsx";
 import AppDrawer from "./components/AppDrawer.jsx";
 import PortalSwitcher from "../../components/PortalSwitcher.jsx";
 import { RecoCell, RECO_LABEL, aggregateReco } from "../../components/RecoCell.jsx";
@@ -224,6 +227,15 @@ const SORT_PARAM = {
 
 const STICKY = "leadership";
 
+const fetchLeadershipCohortYears = () => leadershipApi.getCohortYears();
+const renderHeroYear = (year) => <em>{year}</em>;
+
+// "artpark-applications-2027-2026-12-29.csv": the selected cohort year, then
+// the local (IST) export date.
+export function applicationsCsvFilename(year, stamp) {
+  return `artpark-applications-${year ? `${year}-` : ""}${stamp}.csv`;
+}
+
 function triggerCsvDownload(csv, filename) {
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
@@ -319,6 +331,17 @@ export default function LeadershipDashboard() {
   const [sortCol, setSortCol] = useStickyState(STICKY, "sortCol", null);
   const [sortAsc, setSortAsc] = useStickyState(STICKY, "sortAsc", true);
 
+  // Selected cohort year (header picker). leadershipApi adds it to every
+  // stats / list / industry call; a change refetches them from page 1.
+  const year = useSelectedYear();
+  const yearRef = useRef(year);
+  useEffect(() => {
+    if (yearRef.current === year) return;
+    yearRef.current = year;
+    setOffset(0);
+    setOpenRow(null);
+  }, [year]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── Initial fetch ──
   useEffect(() => {
     let cancelled = false;
@@ -366,7 +389,7 @@ export default function LeadershipDashboard() {
       .then((keys) => { if (!cancelled) setSelectedKeys(keys); })
       .catch(() => { if (!cancelled) setSelectedKeys(null); });
     return () => { cancelled = true; };
-  }, [refreshNonce]);
+  }, [refreshNonce, year]);
 
   // ── Industry chip counts scoped to the track filter ──
   useEffect(() => {
@@ -383,7 +406,7 @@ export default function LeadershipDashboard() {
       })
       .catch(() => { if (!cancelled) setTrackIndustryCounts(null); });
     return () => { cancelled = true; };
-  }, [trackFilter, refreshNonce]);
+  }, [trackFilter, refreshNonce, year]);
 
   // ── Search debounce — trimmed (normSearch). Only a real
   //   change resets the page, so a remount keeps the sticky offset.
@@ -401,13 +424,14 @@ export default function LeadershipDashboard() {
 
   // Filters shared by the list, the CSV export and the review Prev/Next list.
   const baseParams = useMemo(() => ({
+    year: year ?? undefined,
     industry: industry || undefined,
     track: trackFilter ? trackFilter.toLowerCase() : undefined,
     ai_score_bucket: scoreBucket ?? undefined,
     search: search || undefined,
     sort: sortCol ? SORT_PARAM[sortCol] : undefined,
     order: sortCol ? (sortAsc ? "asc" : "desc") : undefined,
-  }), [industry, trackFilter, scoreBucket, search, sortCol, sortAsc]);
+  }), [year, industry, trackFilter, scoreBucket, search, sortCol, sortAsc]);
   // Final pending / selected are split on the IC-memo selection.
   const needsSelection = statusFilter === "final_selected" || statusFilter === "final_pending";
 
@@ -480,6 +504,9 @@ export default function LeadershipDashboard() {
   }).filter((st) => !breakdown || st.n > 0 || statusFilter === st.id);
   const tirCount = totals.tir_count ?? 0;
   const sipCount = totals.sip_count ?? 0;
+  // RDI apps are a subset of VIP (not added to the total); null = the backend
+  // doesn't report it.
+  const rdiCount = totals.rdi_count ?? stats?.by_track?.rdi ?? null;
   const avgAi =
     totals.avg_ai_score === null || totals.avg_ai_score === undefined
       ? "—"
@@ -581,7 +608,7 @@ export default function LeadershipDashboard() {
       const csv = buildApplicationsCsv(all, selectedKeys);
       // Local (IST) date, not the UTC one toISOString() gives.
       const stamp = new Date().toLocaleDateString("en-CA");
-      triggerCsvDownload(csv, `artpark-applications-${stamp}.csv`);
+      triggerCsvDownload(csv, applicationsCsvFilename(getEffectiveYear(), stamp));
     } catch (err) {
       window.alert(err?.message || "Export failed. Please try again.");
     } finally {
@@ -701,7 +728,7 @@ export default function LeadershipDashboard() {
               ARTPARK / OS · Leadership Panel
             </span>
             <h1 className="lp-head-title">
-              TIR + VIP cohort <em>2026</em>
+              TIR + VIP cohort <CohortYearPicker fetchYears={fetchLeadershipCohortYears} renderYear={renderHeroYear} />
             </h1>
           </div>
           <div className="lp-head-r">
@@ -783,6 +810,18 @@ export default function LeadershipDashboard() {
                       </div>
                       <span className="lp-metric-split-n">{sipCount}</span>
                     </div>
+                    {typeof rdiCount === "number" && (
+                      <div className="lp-metric-split-row" data-testid="rdi-split">
+                        <span className="lp-metric-split-label" title="RDI Scheme applications — counted within VIP">RDI (with VIP)</span>
+                        <div className="lp-metric-split-bar">
+                          <span
+                            className="lp-metric-split-bar-fill"
+                            style={{ width: `${(rdiCount / submitted) * 100}%` }}
+                          />
+                        </div>
+                        <span className="lp-metric-split-n">{rdiCount}</span>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1086,7 +1125,7 @@ export default function LeadershipDashboard() {
                 >
                   All tracks
                 </button>
-                {[["tir", "TIR"], ["sip", "VIP"]].map(([value, label]) => (
+                {[["tir", "TIR"], ["sip", "VIP"], ["rdi", "RDI"]].map(([value, label]) => (
                   <button
                     key={value}
                     type="button"
@@ -1286,6 +1325,7 @@ export default function LeadershipDashboard() {
                         </div>
                         <div className="lp-cell-sub">
                           {relabelDisplayId(a.display_id)} · {trackLabel(a.track)}
+                          {isRdi(a) && <RdiChip style={{ fontSize: 9.5, padding: "1px 6px" }} />}
                           {a.moved_to_track && (
                             <span className="os-chip"
                               title={`Moved from ${trackLabel(a.native_track || a.track)} to ${trackLabel(a.moved_to_track)}`}

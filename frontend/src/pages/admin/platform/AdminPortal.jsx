@@ -18,6 +18,8 @@ import { useAuth } from "../../../hooks/useAuth.jsx";
 import { useAdminData } from "../../../hooks/useAdminData";
 import { writeStickyState } from "../../../hooks/useStickyState.js";
 import { pipelineBadges } from "../../../lib/adminBadges";
+import { adminPlatformApi } from "../../../lib/adminPlatformApi";
+import CohortYearPicker from "../../../components/CohortYearPicker.jsx";
 import "../../../styles/admin-portal.css";
 import "../../../styles/vip-memo.css";
 import { AdminDashboard } from "./screens/AdminDashboard";
@@ -224,13 +226,15 @@ function AdminTopbar({ page, setPage }) {
   );
 }
 
+const fetchAdminCohortYears = () => adminPlatformApi.getCohortYears();
+
 function AdminCohortHeader({ page, setPage }) {
   return (
     <div className="lp-page-header">
       <div className="lp-breadcrumb" style={{marginBottom:8}}>ARTPARK / OS · Admin Portal</div>
       <div className="lp-header-row">
         <div>
-          <h1 className="lp-cohort-title">TIR + VIP cohort <span className="lp-year">2026</span></h1>
+          <h1 className="lp-cohort-title">TIR + VIP cohort <CohortYearPicker fetchYears={fetchAdminCohortYears} /></h1>
         </div>
         <div style={{marginTop:4,display:'flex',gap:12,alignItems:'center'}}>
           <button

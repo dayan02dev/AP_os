@@ -10,6 +10,7 @@
 
 import { bucketFor } from "../components/statusBuckets.js";
 import { statusLabel as labelOf } from "../pipelineStages.js";
+import RdiChip from "../../../components/RdiChip.jsx";
 
 // `label` is the gate-aware stage label from the dashboard list when known;
 // otherwise the raw status goes through the shared leadership label map.
@@ -36,6 +37,8 @@ export default function ReviewHeader({
   asideCollapsed,
   onExport,
   canExport,
+  cohortLabel,
+  isRdi = false,
 }) {
   const hasScore = typeof scoreOverall === "number" && Number.isFinite(scoreOverall);
   return (
@@ -44,6 +47,10 @@ export default function ReviewHeader({
         ← Back
       </button>
       <span className="h-id">{appId}</span>
+      {isRdi && <RdiChip label="RDI application" style={{ marginLeft: 0 }} />}
+      {cohortLabel && (
+        <span className="h-cohort" style={{ fontSize: 13, color: "var(--ink-dim)" }}>{cohortLabel}</span>
+      )}
       {status && <StatusInline statusId={status} label={statusLabel} />}
       <span className={`h-score${hasScore ? "" : " is-empty"}`}>
         {hasScore ? scoreOverall.toFixed(1) : "—"}

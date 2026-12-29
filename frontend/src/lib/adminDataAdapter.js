@@ -96,6 +96,9 @@ export function adaptPipelineRow(row) {
       : (row.batch ? [{ name: row.batch }] : []),
     sub: row.submitted_at ? row.submitted_at.slice(0, 10) : "",
     movedToTrack: row.moved_to_track || null,
+    // RDI Scheme application (effective VIP + rdi_apply Yes) and its cohort.
+    isRdi: Boolean(row.is_rdi),
+    cohortYear: row.cohort_year ?? null,
     jury_assigned: row.jury_assigned ?? 0,
     jury_assigned_names: row.jury_assigned_names || [],
     picked_by: row.picked_by || [],
@@ -210,6 +213,7 @@ export const adaptReviewerApplication = (a) => ({
   effective_track: a.effective_track || null,
   display_id: a.display_id || null,
   detached: Boolean(a.detached),
+  isRdi: Boolean(a.is_rdi),
 });
 // ─── Jury v2 ──────────────────────────────────────────────────────────────
 export function adaptJuror(r) {
@@ -286,5 +290,11 @@ export function adaptDetail(d) {
     alsoInTrack: d.also_in_track || null,
     movedToTrack: d.moved_to_track || d.application?.moved_to_track || null,
     nativeTrack: d.native_track || d.track,
+    isRdi: Boolean(d.is_rdi),
+    cohortYear: d.cohort_year ?? d.application?.cohort_year ?? null,
+    // RDI answers + AI extraction (sip apps) and the applicant's other
+    // submissions — staff detail contract.
+    rdi: d.rdi || null,
+    otherApplications: Array.isArray(d.other_applications) ? d.other_applications : [],
   };
 }

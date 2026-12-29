@@ -18,7 +18,7 @@ import React, { useState, useEffect, useCallback, useReducer, useMemo, useRef } 
 import { loadDetail, useAdminData } from "../../../../hooks/useAdminData";
 import { adminPlatformApi } from "../../../../lib/adminPlatformApi";
 import { leadershipApi } from "../../../../lib/leadershipApi";
-import { BUTTON_TO_DECISION, chipLabel } from "../../../../lib/adminDataAdapter";
+import { BUTTON_TO_DECISION, STATUS_TO_CHIP, chipLabel } from "../../../../lib/adminDataAdapter";
 import { pyRound } from "../../../../lib/reviewScore.js";
 import { AdminDecisionList, isAutoRationale } from "../../../../components/ReviewerFeedback.jsx";
 import VipMemoPreview from "../../../../components/VipMemoPreview.jsx";
@@ -31,6 +31,10 @@ import VipNavigatorMemo from "../../../../components/VipNavigatorMemo.jsx";
 import ReviewTabs, { VIP_MEMO_TABS } from "../../../leadership/review/ReviewTabs.jsx";
 import { trackLabel } from "../../../../lib/trackLabel";
 import { moveButtonLabel, moveBadgeText } from "../../../../lib/trackMove";
+import { applicationsYearLabel } from "../../../../lib/cohortYear.js";
+import { withRdi } from "../../../leadership/applicationSchemas.js";
+import RdiChip from "../../../../components/RdiChip.jsx";
+import OtherApplicationsList from "../../../../components/OtherApplicationsList.jsx";
 import { isSelected, signedDocKeys } from "../../../../lib/selection";
 
 // ── Criteria metadata (mirrors prototype CRIT_LABELS / METRICS) ─────────────
@@ -360,7 +364,7 @@ export function AdminDetail({ startupId, track, onBack, onPrev, onNext, onDecisi
         <div style={{ height: 48 }} aria-hidden="true" />
         <FullApplication
           track={s.nativeTrack || track}
-          application={s.application}
+          application={withRdi(s.application, s.rdi)}
           applicationId={s.id}
           signedUrl={(id, path) => leadershipApi.fileSignedUrl(id, path)}
         />
@@ -392,7 +396,7 @@ export function AdminDetail({ startupId, track, onBack, onPrev, onNext, onDecisi
         <div>
           <div className="lp-breadcrumb">
             <a href="#" onClick={(e) => { e.preventDefault(); onBack(); }}
-              style={{ color: '#6f6f78', textDecoration: 'none' }}>Applications</a>
+              style={{ color: '#6f6f78', textDecoration: 'none' }}>{applicationsYearLabel(s.cohortYear) || 'Applications'}</a>
             <span style={{ margin: '0 8px', color: '#c8c8d0' }}>/</span>
             <span style={{ color: '#8a8a92' }}>{s.name}</span>
           </div>
@@ -429,6 +433,9 @@ export function AdminDetail({ startupId, track, onBack, onPrev, onNext, onDecisi
                 {moveBadgeText(s.nativeTrack || track, s.movedToTrack)}
               </span>
             )}
+            {s.isRdi && (
+              <RdiChip label="RDI application" style={{ marginLeft: 12, fontSize: 10.5, padding: '3px 11px', letterSpacing: '0.06em', textTransform: 'uppercase' }} />
+            )}
           </h2>
           <div className="lp-section-sub">
             {(s.founders || []).join(' · ')} · {s.domain} · {s.stage} · Submitted {s.sub}
@@ -461,7 +468,7 @@ export function AdminDetail({ startupId, track, onBack, onPrev, onNext, onDecisi
               {memoTab === "application" && (
                 <FullApplication
                   track={s.nativeTrack || track}
-                  application={s.application}
+                  application={withRdi(s.application, s.rdi)}
                   applicationId={s.id}
                   signedUrl={(id, path) => leadershipApi.fileSignedUrl(id, path)}
                 />
@@ -488,6 +495,15 @@ export function AdminDetail({ startupId, track, onBack, onPrev, onNext, onDecisi
           <AdminDecisionList decisions={s.adminDecisions} title="Decision history" />
           </>)}
 
+          {s.otherApplications?.length > 0 && (
+            <div className="os-card">
+              <div className="os-card-title os-mb-sm">Other applications from this applicant</div>
+              <OtherApplicationsList
+                apps={s.otherApplications}
+                statusLabel={(st) => chipLabel(STATUS_TO_CHIP[st] || 'NEW')}
+              />
+            </div>
+          )}
         </div>
 
         {/* RIGHT — Averages, Flags, Reviewer Assignment, Decision */}

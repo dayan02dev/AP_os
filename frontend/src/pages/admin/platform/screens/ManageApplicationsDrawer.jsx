@@ -13,6 +13,7 @@ import React, { useState, useMemo } from "react";
 import { useAdminData } from "../../../../hooks/useAdminData";
 import { adminPlatformApi } from "../../../../lib/adminPlatformApi";
 import { trackLabel, relabelDisplayId } from "../../../../lib/trackLabel.js";
+import RdiChip from "../../../../components/RdiChip.jsx";
 import { matchDisplayIdQuery } from "../helpers/adminHelpers.js";
 
 const RANDOM = "Not via a batch";
@@ -321,6 +322,7 @@ export function ManageApplicationsDrawer({ reviewer, onClose, onChanged, onReque
                               <div className="startup">{a.project}</div>
                               <div className="os-text-xs os-text-dim">
                                 <span className="os-chip" style={{ marginRight: 6 }}>{trackLabel(a.effective_track || a.track)}</span>
+                                {a.isRdi && <RdiChip style={{ marginLeft: 0, marginRight: 6 }} />}
                                 {a.display_id ? relabelDisplayId(a.display_id) : null}
                               </div>
                             </td>

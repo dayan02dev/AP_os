@@ -6,7 +6,10 @@
 // Footer: a single "Review application" action that opens the full review page.
 
 import { useEffect, useRef, useState } from "react";
-import { trackLabel, displayIdText } from "../../../lib/trackLabel.js";
+import { trackLabel, displayIdText, isRdi } from "../../../lib/trackLabel.js";
+import { applicationsYearLabel } from "../../../lib/cohortYear.js";
+import RdiChip from "../../../components/RdiChip.jsx";
+import OtherApplicationsList from "../../../components/OtherApplicationsList.jsx";
 import { useNavigate } from "react-router-dom";
 import { leadershipApi } from "../../../lib/leadershipApi.js";
 import { fmtRelative } from "../../../lib/timeFmt.js";
@@ -135,6 +138,10 @@ export default function AppDrawer({ row, onClose, stage, onReview }) {
     || row.founder?.affiliation || row.basic_org || "";
   const displayId = detail?.display_id || row.display_id || "";
   const projectName = detail?.project_name || row.project_name || "";
+  const rdi = isRdi(detail) || isRdi(row);
+  const yearLabel = applicationsYearLabel(
+    detail?.cohort_year ?? application?.cohort_year ?? row.cohort_year);
+  const otherApps = Array.isArray(detail?.other_applications) ? detail.other_applications : [];
 
   return (
     <>
@@ -153,6 +160,8 @@ export default function AppDrawer({ row, onClose, stage, onReview }) {
               {displayId
                 ? `${displayIdText(displayId, detail?.moved_to_track ?? row.moved_to_track)} · ${trackLabel(row.track)}`
                 : `${trackLabel(row.track)} · ${row.id?.slice(0, 8)}`}
+              {yearLabel && ` · ${yearLabel}`}
+              {rdi && <RdiChip label="RDI application" />}
             </span>
             <h2 id="drawer-title">
               {projectName || fullName}
@@ -359,6 +368,16 @@ export default function AppDrawer({ row, onClose, stage, onReview }) {
               </ul>
             )}
             </Collapsible>
+
+            {otherApps.length > 0 && (
+              <Collapsible label="Other applications from this applicant" hint={otherApps.length}>
+                <OtherApplicationsList
+                  apps={otherApps}
+                  statusLabel={statusLabel}
+                  onOpen={(a) => navigate(`/leadership/applications/${a.track}/${a.id}/review`)}
+                />
+              </Collapsible>
+            )}
           </div>
         </div>
 

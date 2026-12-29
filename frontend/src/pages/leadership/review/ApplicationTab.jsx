@@ -1,7 +1,9 @@
 // ApplicationTab — schema-driven render of every wizard answer, grouped by
-// the section blocks defined in applicationSchemas.js.
+// the section blocks defined in applicationSchemas.js. Conditional sections
+// (e.g. RDI Scheme) render only for applications they apply to.
 
 import SectionBlock from "./SectionBlock.jsx";
+import { visibleSections } from "../applicationSchemas.js";
 
 export default function ApplicationTab({ schema, application, applicationId, signedUrl }) {
   if (!Array.isArray(schema) || schema.length === 0) {
@@ -11,13 +13,14 @@ export default function ApplicationTab({ schema, application, applicationId, sig
       </div>
     );
   }
+  const sections = visibleSections(schema, application);
   return (
     <>
-      {schema.map((section) => (
+      {sections.map((section) => (
         <SectionBlock
-          key={section.section_number}
+          key={section.section_title}
           section={section}
-          totalSections={schema.length}
+          totalSections={sections.length}
           application={application}
           applicationId={applicationId}
           signedUrl={signedUrl}

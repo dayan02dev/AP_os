@@ -5,8 +5,12 @@
 //   GET /leadership/applications/{id}           → full app detail (server-inferred track)
 //
 // Auth + 401 refresh are handled by the shared `api` helper.
+//
+// Stats / list / industry reads carry the selected cohort year (`?year=`, see
+// lib/cohortYear.js); with none picked the backend uses its default cohort.
 
 import { api } from "./api.js";
+import { withYear } from "./cohortYear.js";
 
 function buildQuery(params) {
   const entries = Object.entries(params).filter(
@@ -17,13 +21,15 @@ function buildQuery(params) {
 }
 
 export const leadershipApi = {
-  getStats: () => api.get("/leadership/stats"),
+  getStats: () => api.get(`/leadership/stats${buildQuery(withYear())}`),
+  // { default_year, years: [{year, state, label, counts:{total,tir,vip,rdi}}] }
+  getCohortYears: () => api.get("/leadership/cohort-years"),
   // params: track, status (raw), industry, ai_score_bucket, recommendation,
   // search, sort (id|project|founder|ai_score|status|submitted_at|industry|
   // reco|stage|reviewer_score|reviewers) + order (asc|desc) — sorted
   // server-side before paging — limit, offset.
   listApplications: (params = {}) =>
-    api.get(`/leadership/applications${buildQuery(params)}`),
+    api.get(`/leadership/applications${buildQuery(withYear(params))}`),
   getApplication: (id) => api.get(`/leadership/applications/${id}`),
   generateVipMemo: (id) => api.post(`/leadership/applications/${id}/vip-memo`),
   downloadVipMemo: (id, format) =>
@@ -38,7 +44,7 @@ export const leadershipApi = {
   // remaining_slots metadata.
   // Optional { track } recounts within that (effective) track.
   getIndustryCategories: (params = {}) =>
-    api.get(`/leadership/industry-categories${buildQuery(params)}`),
+    api.get(`/leadership/industry-categories${buildQuery(withYear(params))}`),
 
   // Short-lived signed download URL for one of an application's file
   // attachments. The backend allow-lists the path against the application's

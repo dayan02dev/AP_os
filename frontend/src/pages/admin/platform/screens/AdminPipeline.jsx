@@ -26,8 +26,10 @@ import { useStickyState } from "../../../../hooks/useStickyState.js";
 import { adminPlatformApi } from "../../../../lib/adminPlatformApi";
 import { Chip } from "../ui.jsx";
 import { buildPipelineCsv } from "../helpers/pipelineCsv.js";
-import { matchDisplayIdQuery } from "../helpers/adminHelpers.js";
+import { matchDisplayIdQuery, matchesTrack } from "../helpers/adminHelpers.js";
 import { relabelDisplayId, trackLabel, displayIdText } from "../../../../lib/trackLabel.js";
+import { getEffectiveYear } from "../../../../lib/cohortYear.js";
+import RdiChip from "../../../../components/RdiChip.jsx";
 import { chipLabel, chipStatusId, chipTone } from "../../../../lib/adminDataAdapter";
 import { RecoCell, aggregateReco } from "../../../../components/RecoCell";
 
@@ -53,7 +55,7 @@ export function industryCountsFor(rows, track) {
   const counts = new Map();
   for (const s of rows || []) {
     if (s.hidden || s.archived) continue;
-    if (track && track !== "all" && s.track !== track) continue;
+    if (!matchesTrack(s, track)) continue;
     const name = s.domain && s.domain !== "—" ? s.domain : null;
     if (!name) continue;
     counts.set(name, (counts.get(name) || 0) + 1);
@@ -125,6 +127,11 @@ const BATCHES_UNAVAILABLE = "Couldn't load the batch list, so this action can't 
 
 // ─── CSV download using the exported pure helper ────────────────────────────
 
+// The selected cohort year names the export ("artpark-applications-2027.csv").
+export function pipelineCsvFilename(year = getEffectiveYear()) {
+  return year ? `artpark-applications-${year}.csv` : 'artpark-applications.csv';
+}
+
 function downloadCsv(rows) {
   const csv = buildPipelineCsv(rows.map(s => ({
     applicationId: s.applicationId,
@@ -160,7 +167,7 @@ function downloadCsv(rows) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'artpark-applications.csv';
+  a.download = pipelineCsvFilename();
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -310,8 +317,8 @@ export function AdminPipeline({ goDetail, decisionMode, baseFilter = {}, readOnl
           || (s.domain || '').toLowerCase().includes(q)
           || (s.email || '').toLowerCase().includes(q);
       },
-      // Track filter on the row's (effective) track.
-      track: (s) => track === 'all' || s.track === track,
+      // Track filter on the row's (effective) track; RDI on is_rdi.
+      track: (s) => matchesTrack(s, track),
       status: (s) => status === 'all' || getStatusId(s) === status,
       industry: (s) => industry === 'all' || industryOf(s) === industry,
       reco: (s) => !recoFilter || recoBucket(s) === recoFilter,
@@ -772,7 +779,7 @@ export function AdminPipeline({ goDetail, decisionMode, baseFilter = {}, readOnl
           </div>
           {!lockTrack && (
             <div className="lp-track-group">
-              {[['all', 'All tracks'], ['tir', 'TIR'], ['sip', 'VIP']].map(([v, label]) => (
+              {[['all', 'All tracks'], ['tir', 'TIR'], ['sip', 'VIP'], ['rdi', 'RDI']].map(([v, label]) => (
                 <button
                   key={v}
                   className={`lp-track-btn${track === v ? ' active' : ''}`}
@@ -1169,7 +1176,10 @@ export function AdminPipeline({ goDetail, decisionMode, baseFilter = {}, readOnl
                   )}
                 </td>
                 <td>{s.sub || '—'}</td>
-                <td className="os-mono os-text-xs">{displayIdText(s.applicationId, s.movedToTrack) || s.id}</td>
+                <td className="os-mono os-text-xs">
+                  {displayIdText(s.applicationId, s.movedToTrack) || s.id}
+                  {s.isRdi && <RdiChip />}
+                </td>
               </tr>
             );
           })}

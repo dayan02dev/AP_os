@@ -1,6 +1,11 @@
 import { pyRound } from "../../../../lib/reviewScore.js";
 // ── helpers from admin-1.jsx ──────────────────────────────────────────────────
 
+// Track filter value → row predicate over adapted rows. 'rdi' selects RDI
+// Scheme applications (`isRdi`), which stay in VIP — so they also match 'sip'.
+export const matchesTrack = (s, track) =>
+  !track || track === 'all' || (track === 'rdi' ? !!s.isRdi : s.track === track);
+
 export function fieldBullets(f) {
   if (Array.isArray(f.bullets)) return f.bullets.map(String);
   const text = String(f.value || "").trim();

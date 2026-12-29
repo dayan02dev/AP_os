@@ -55,7 +55,10 @@ import {
 import ReviewTabs, { VIP_MEMO_TABS } from "../../leadership/review/ReviewTabs.jsx";
 import { useAsync } from "../../../hooks/useAsync.js";
 import { reviewerApi } from "../../../lib/reviewerApi.js";
-import { relabelDisplayId, trackLabel } from "../../../lib/trackLabel.js";
+import { relabelDisplayId, trackLabel, isRdi } from "../../../lib/trackLabel.js";
+import { applicationsYearLabel, getEffectiveYear } from "../../../lib/cohortYear.js";
+import RdiChip from "../../../components/RdiChip.jsx";
+import { withRdi } from "../../leadership/applicationSchemas.js";
 import { readVipMemo, writeVipMemo } from "../../../lib/vipMemoCache.js";
 import { moveBadgeText } from "../../../lib/trackMove";
 import {
@@ -263,8 +266,9 @@ function PanelFeedback({ submitted, panel }) {
 }
 
 // ── Rubric modal (fed by reviewerApi.getRubric(track)) ──────────────────
-function RubricModal({ onClose, track }) {
+function RubricModal({ onClose, track, cohortYear }) {
   const cohort = track === "sip" ? "VIP" : "TIR";
+  const year = cohortYear ?? getEffectiveYear();
   const { data, loading, error, reload } = useAsync(() => reviewerApi.getRubric(track), [track]);
   // Backend rubric shape (rubric.py): { dimensions: [{ key, name, weight,
   // anchors: { "10": "...", "8": "...", ... } }], notes: [] }. The anchors are
@@ -281,7 +285,7 @@ function RubricModal({ onClose, track }) {
       <div className="os-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 880 }}>
         <div className="os-modal-head">
           <div>
-            <div className="os-text-xs os-text-dim os-uppercase">{cohort} 2026 rubric</div>
+            <div className="os-text-xs os-text-dim os-uppercase">{cohort}{year ? ` ${year}` : ""} rubric</div>
             <div className="os-h1" style={{ fontSize: 22 }}>Reviewer rubric</div>
           </div>
           <button className="os-btn ghost" onClick={onClose}>Close ✕</button>
@@ -389,6 +393,9 @@ function ReviewerEvalForm({
   const readOnlyReason = serverLock || (content.read_only ? content.read_only_reason || "decided" : null);
   const readOnly = Boolean(readOnlyReason);
   const effTrack = content.moved_to_track || content.track;
+  const cohortYear = content.cohort_year ?? content.application?.cohort_year ?? null;
+  const rdiApp = isRdi(content);
+  const fullApplication = withRdi(content.application, content.rdi);
 
   const lockedSubmitted = submitted && !reopened;
   const editable = !lockedSubmitted && !expired && !readOnly;
@@ -704,7 +711,7 @@ function ReviewerEvalForm({
         <div style={{ height: 48 }} aria-hidden="true" />
         <FullApplication
           track={content.track}
-          application={content.application}
+          application={fullApplication}
           applicationId={content.id}
           signedUrl={(id, path) => reviewerApi.fileSignedUrl(content.track, id, path)}
         />
@@ -734,9 +741,9 @@ function ReviewerEvalForm({
           <h2 className="lp-section-title">
             {application.name} <span className="lp-muted">· scoring</span>
           </h2>
-          {content.applicationId && (
+          {(content.applicationId || cohortYear) && (
             <div className="os-text-xs os-text-dim" style={{ marginTop: 4, fontFamily: "var(--font-code)" }}>
-              {relabelDisplayId(content.applicationId)}
+              {[relabelDisplayId(content.applicationId), applicationsYearLabel(cohortYear)].filter(Boolean).join(" · ")}
             </div>
           )}
           {moveBadgeText(content.track, content.moved_to_track) && (
@@ -746,6 +753,7 @@ function ReviewerEvalForm({
               {moveBadgeText(content.track, content.moved_to_track)}
             </span>
           )}
+          {rdiApp && <RdiChip label="RDI application" style={{ marginLeft: 10, fontSize: 10, padding: "2px 9px" }} />}
           <div className="lp-section-sub">
             Read the application, then score each dimension 0–10. Notes are required to submit.
           </div>
@@ -848,7 +856,7 @@ function ReviewerEvalForm({
               {memoTab === "application" && (
                 <FullApplication
                   track={content.track}
-                  application={content.application}
+                  application={fullApplication}
                   applicationId={content.id}
                   signedUrl={(id, path) => reviewerApi.fileSignedUrl(content.track, id, path)}
                 />
@@ -872,6 +880,7 @@ function ReviewerEvalForm({
                   }}
                 />
                 <Chip>{trackLabel(effTrack)}</Chip>
+                {rdiApp && <RdiChip style={{ marginLeft: 0 }} />}
               </div>
             </div>
             <div className="os-stack">
@@ -1067,7 +1076,7 @@ function ReviewerEvalForm({
         </div>
       </div>
 
-      {showRubric && <RubricModal onClose={() => setShowRubric(false)} track={effTrack} />}
+      {showRubric && <RubricModal onClose={() => setShowRubric(false)} track={effTrack} cohortYear={cohortYear} />}
     </div>
   );
 }

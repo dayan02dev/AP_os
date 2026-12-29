@@ -8,6 +8,7 @@ import { pyRound } from "../../../lib/reviewScore.js";
 import { useAsync } from "../../../hooks/useAsync.js";
 import { reviewerApi } from "../../../lib/reviewerApi.js";
 import { displayIdText } from "../../../lib/trackLabel.js";
+import { useSelectedYear } from "../../../lib/cohortYear.js";
 import { LoadingState, ErrorState, EmptyState, Chip } from "./ui.jsx";
 
 // Admin-decision buckets (backend reviewer_query._admin_decision, contract C5).
@@ -45,7 +46,9 @@ function fmtDate(iso) {
 const fmtNum = (v, dp = 1) => (typeof v === "number" ? pyRound(v, dp).toFixed(dp) : "—");
 
 export default function ReviewerHistory({ onOpenEval }) {
-  const { data, loading, error, reload } = useAsync(() => reviewerApi.getHistory(), []);
+  // Scoped to the selected cohort year (reviewerApi adds `?year=`).
+  const year = useSelectedYear();
+  const { data, loading, error, reload } = useAsync(() => reviewerApi.getHistory(), [year]);
 
   if (loading)
     return (

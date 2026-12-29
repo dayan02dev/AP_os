@@ -25,3 +25,25 @@
 .apx .btn:disabled { opacity: 0.7; cursor: default; }
 .apx .sg-steps li > button:disabled { cursor: default; }
 .apx .sg-shell { scroll-margin-top: 140px; }
+
+/* Application wizards (pages/apply): the design's missing-answer look,
+   answer counters, attached-file lists and the step-1 rule note. */
+.apx .ap-wiz .sg-card .cp-f.has-err .field,
+.apx .ap-wiz .sg-card .cp-f.has-err .sg-rows { border-color: transparent; box-shadow: 0 0 0 2px #d93a3f !important; background: #fff6f6 !important; }
+.apx .ap-wiz .sg-card .cp-f.has-err .sg-rows .field { box-shadow: inset 0 0 0 1px #e4e2ee !important; background: #fff !important; }
+.apx .ap-wiz .sg-card .cp-f.has-err .cp-opt:not(.on) { border-color: transparent !important; box-shadow: inset 0 0 0 1.5px #e9a0a3; }
+.apx .ap-wiz .sg-card .cp-f.has-err > label:has(input[type="file"]) { border-color: #d93a3f !important; }
+.apx .ap-wiz .sg-err { margin-top: 2px; font-size: 14px; font-weight: 600; color: #c0282e; }
+.apx .ap-wiz .field[readonly] { background: #ecebf3; color: var(--ink-soft); cursor: default; }
+.apx .ap-wiz .field[readonly]:focus { box-shadow: none; border-color: transparent; }
+.apx .sg-count { align-self: flex-end; font-size: 13px; color: var(--ink-dim); }
+.apx .sg-fnote { font-size: 14px; line-height: 1.5; color: var(--artblue); }
+.apx .sg-files { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.apx .sg-files li { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 12px; background: #f4f3f8; }
+.apx .sg-files li .file-name { margin: 0; flex: 1; min-width: 0; }
+.apx .sg-files li small { font-size: 13px; color: var(--ink-dim); white-space: nowrap; }
+.apx .sg-files li.is-missing small { color: #c0282e; font-weight: 600; }
+.apx .ap-rule { margin: -14px 0 30px; padding: 14px 18px; border-radius: 14px; background: #f6f4ff; font-size: 15px; line-height: 1.6; color: var(--ink); }
+.apx .ap-rule p { margin: 0; }
+.apx .ap-rule p + p { margin-top: 8px; }
+.apx .ap-restored { margin: -14px 0 26px; }

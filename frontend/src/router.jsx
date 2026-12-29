@@ -5,22 +5,18 @@
 //   /                      Programs landing (React)
 //   /sip                   SIP marketing page (React)
 //   /tir                   TIR marketing — static (vercel.json rewrite to /marketing.html)
-//   /apply                 TIR welcome screen
-//   /apply-sip             SIP welcome screen
+//   /apply                 TIR application wizard (account created at its last step)
+//   /apply-sip             VIP + RDI application wizard (account created at step 2)
 //   /apply/signin          email + password (existing users)
-//   /apply/signup          email-only signup → OTP → set-password (track via ?track=)
-//   /apply-sip/signup      ditto, default ?track=sip
+//   /apply/signup          sign-up page: Innovator / Startup go to the wizards
+//   /apply-sip/signup      ditto
 //   /apply/verify          6-digit OTP entry
 //   /apply/support         support ticket form (anon-friendly)
+//   /apply/<old section>, /apply-sip/<old section>  → the wizards (legacy links)
 //
 // Protected (redirect to /apply/signin?next=<path> if unauthed):
-//   /apply/<section>       TIR wizard sections — open to any authed user
-//   /apply-sip/<section>   SIP wizard sections — open to any authed user
-//   /apply-sip/fit-check   SIP early-exit screen for pre-incorporation answers
-//   /apply-sip/sip-template offline .docx template upload (between section 01 and 02)
-//   /apply/profile         profile settings
-//   /apply/review          pre-submission review
-//   /apply/submitted       post-submit receipt
+//   /apply/applications    My applications (past + current applications)
+//   /apply/applications/:track/:id  one application, read-only
 //   /apply/set-password    first-time password setup / reset
 //   /vendor                vendor portal (vendor role): status, open tenders, bids
 //   /vendor/tenders/:id    one tender + the vendor's bid
@@ -33,13 +29,14 @@ import ProtectedRoute from "./pages/ProtectedRoute.jsx";
 import SetPasswordPage from "./pages/SetPasswordPage.jsx";
 import SignInPage from "./pages/SignInPage.jsx";
 import SignUpPage from "./pages/SignUpPage.jsx";
-import SipAppRoute from "./pages/SipAppRoute.jsx";
+import ApplyWizard from "./pages/apply/ApplyWizard.jsx";
+import MyApplicationsPage from "./pages/applicant/MyApplicationsPage.jsx";
+import ApplicationView from "./pages/applicant/ApplicationView.jsx";
 import SupportPage from "./pages/SupportPage.jsx";
 import MentorRespondForm from "./pages/MentorRespondForm.jsx";
 import JuryRespondForm from "./pages/JuryRespondForm.jsx";
 import JuryClosedPage from "./pages/JuryClosedPage.jsx";
 import ProfileCompletionPage from "./pages/ProfileCompletionPage.jsx";
-import TirAppGate from "./pages/TirAppGate.jsx";
 import VerifyPage from "./pages/VerifyPage.jsx";
 import AdminLayout from "./pages/admin/AdminLayout.jsx";
 import UserListPage from "./pages/admin/UserListPage.jsx";
@@ -267,13 +264,19 @@ function VendorRoute({ children }) {
   return children;
 }
 
-const SECTION_SLUGS = [
+// Section, review and helper screens of the previous wizards.
+const LEGACY_WIZARD_PATHS = [
   "basic",
   "problem",
   "solution",
   "execution",
   "evidence",
   "declaration",
+  "profile",
+  "review",
+  "template",
+  "fit-check",
+  "sip-template",
 ];
 
 export default function AppRoutes() {
@@ -300,53 +303,26 @@ export default function AppRoutes() {
       />
       <Route path="/apply/profile-completion/:token" element={<ProfileCompletionPage />} />
 
-      {/* /apply itself is public — unauthed users see the welcome screen.
-          ApplyRoleGate bounces signed-in admin/leadership accounts to their
-          own dashboards instead of the applicant wizard. */}
-      <Route path="/apply" element={<ApplyRoleGate><TirAppGate /></ApplyRoleGate>} />
-      <Route path="/apply-sip" element={<ApplyRoleGate><SipAppRoute /></ApplyRoleGate>} />
+      {/* The application wizards are public: visitors answer first and create
+          their account inside the wizard. ApplyRoleGate bounces signed-in
+          admin/leadership accounts to their own dashboards. */}
+      <Route path="/apply" element={<ApplyRoleGate><ApplyWizard track="tir" /></ApplyRoleGate>} />
+      <Route path="/apply-sip" element={<ApplyRoleGate><ApplyWizard track="sip" /></ApplyRoleGate>} />
 
-      {/* Protected TIR wizard routes */}
-      {SECTION_SLUGS.map((slug) => (
-        <Route
-          key={`tir-${slug}`}
-          path={`/apply/${slug}`}
-          element={
-            <ProtectedRoute>
-              <ApplyRoleGate><TirAppGate /></ApplyRoleGate>
-            </ProtectedRoute>
-          }
-        />
-      ))}
+      {/* My applications: past and current applications of the signed-in applicant. */}
       <Route
-        path="/apply/profile"
+        path="/apply/applications"
         element={
           <ProtectedRoute>
-            <ApplyRoleGate><TirAppGate /></ApplyRoleGate>
+            <ApplyRoleGate><MyApplicationsPage /></ApplyRoleGate>
           </ProtectedRoute>
         }
       />
       <Route
-        path="/apply/review"
+        path="/apply/applications/:track/:id"
         element={
           <ProtectedRoute>
-            <ApplyRoleGate><TirAppGate /></ApplyRoleGate>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/apply/submitted"
-        element={
-          <ProtectedRoute>
-            <ApplyRoleGate><TirAppGate /></ApplyRoleGate>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/apply/template"
-        element={
-          <ProtectedRoute>
-            <ApplyRoleGate><TirAppGate /></ApplyRoleGate>
+            <ApplyRoleGate><ApplicationView /></ApplyRoleGate>
           </ProtectedRoute>
         }
       />
@@ -359,58 +335,15 @@ export default function AppRoutes() {
         }
       />
 
-      {/* Protected SIP wizard routes */}
-      {SECTION_SLUGS.map((slug) => (
-        <Route
-          key={`sip-${slug}`}
-          path={`/apply-sip/${slug}`}
-          element={
-            <ProtectedRoute>
-              <ApplyRoleGate><SipAppRoute /></ApplyRoleGate>
-            </ProtectedRoute>
-          }
-        />
+      {/* Links into the previous wizards land on the new ones. */}
+      {LEGACY_WIZARD_PATHS.map((slug) => (
+        <Route key={`tir-${slug}`} path={`/apply/${slug}`} element={<Navigate to="/apply" replace />} />
       ))}
-      <Route
-        path="/apply-sip/profile"
-        element={
-          <ProtectedRoute>
-            <ApplyRoleGate><SipAppRoute /></ApplyRoleGate>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/apply-sip/review"
-        element={
-          <ProtectedRoute>
-            <ApplyRoleGate><SipAppRoute /></ApplyRoleGate>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/apply-sip/submitted"
-        element={
-          <ProtectedRoute>
-            <ApplyRoleGate><SipAppRoute /></ApplyRoleGate>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/apply-sip/fit-check"
-        element={
-          <ProtectedRoute>
-            <ApplyRoleGate><SipAppRoute /></ApplyRoleGate>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/apply-sip/sip-template"
-        element={
-          <ProtectedRoute>
-            <ApplyRoleGate><SipAppRoute /></ApplyRoleGate>
-          </ProtectedRoute>
-        }
-      />
+      {LEGACY_WIZARD_PATHS.map((slug) => (
+        <Route key={`sip-${slug}`} path={`/apply-sip/${slug}`} element={<Navigate to="/apply-sip" replace />} />
+      ))}
+      <Route path="/apply/submitted" element={<Navigate to="/apply/applications" replace />} />
+      <Route path="/apply-sip/submitted" element={<Navigate to="/apply/applications" replace />} />
 
       {/* Founder Portal (post-onboarding). Auth-gated only — FounderRoute
           wraps ProtectedRoute internally; the server `/founder/me` 403 is the

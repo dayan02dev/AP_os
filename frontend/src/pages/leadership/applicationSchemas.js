@@ -19,6 +19,16 @@
 //                 "team"        — TIR basic_teammates jsonb array
 //                 "captable"    — SIP sip_founders jsonb array
 //                 "declaration" — 4 declaration_* booleans, rendered via items[]
+//                 "inr"         — rupee amount (number or digit string)
+//                 "investors"   — SIP rdi_investors [{name, amount_inr, mode}]
+//                 "rdi_extraction" — the detail payload's `rdi` block (AI read
+//                                 of the RDI project document), passed in on
+//                                 application.rdi via withRdi()
+//   required  — true / false picks the chip; null = no chip.
+//
+// A section may carry `when(application)`: it renders only when that returns
+// true (the RDI Scheme section, for VIP apps that applied for RDI). Visible
+// sections are numbered in order at render time.
 //
 // Only columns the *current* wizard surfaces are listed. Legacy columns
 // (solution_ten_x, basic_incubators, evidence_deck, …) stay in the DB for
@@ -619,6 +629,63 @@ export const SIP_SCHEMA = [
     ],
   },
   {
+    section_number: "R",
+    section_title: "RDI Scheme",
+    blurb:
+      "Research, Development & Innovation (RDI) Scheme — this VIP application also applied for it.",
+    when: isRdiApplication,
+    questions: [
+      {
+        key: "rdi_apply",
+        label: "Do you want to apply for the RDI Scheme?",
+        type: "choice",
+        options: ["Yes", "No"],
+        required: true,
+      },
+      {
+        key: "rdi_private_capital",
+        label: "Do you have the private capital identified?",
+        type: "choice",
+        options: ["Yes", "No"],
+        required: true,
+      },
+      {
+        key: "rdi_investors",
+        label: "Your current investors.",
+        help: "A line for each investor. Amounts in ₹.",
+        type: "investors",
+        required: false,
+      },
+      {
+        key: "rdi_total_raise",
+        label: "Total amount you are raising (₹).",
+        help: "The full round, including the private capital above.",
+        type: "inr",
+        required: true,
+      },
+      {
+        key: "rdi_valuation",
+        label: "Valuation (₹).",
+        help: "Pre-money valuation for this round.",
+        type: "inr",
+        required: true,
+      },
+      {
+        key: "rdi_project_file",
+        label: "Your TRL 4 innovation project under RDI.",
+        help: "PDF or DOC, up to 10 MB.",
+        type: "file",
+        required: true,
+      },
+      {
+        key: "rdi",
+        label: "From the project document.",
+        type: "rdi_extraction",
+        required: null,
+      },
+    ],
+  },
+  {
     section_number: "05",
     section_title: "Evidence",
     blurb: "Show, don't just tell.",
@@ -691,6 +758,26 @@ export const SIP_SCHEMA = [
     ],
   },
 ];
+
+// The RDI section shows for applications that applied for RDI — including a
+// VIP application later moved to TIR (its RDI answers stay, read-only).
+export function isRdiApplication(application) {
+  return application?.rdi_apply === "Yes";
+}
+
+// The application row plus the detail payload's `rdi` block (AI extraction,
+// flags, uncovered amount), which the "rdi_extraction" question reads.
+export function withRdi(application, rdi) {
+  if (!application || !rdi) return application;
+  return { ...application, rdi };
+}
+
+// Sections to render for one application, numbered in order ("01", "02", …).
+export function visibleSections(schema, application) {
+  return (schema || [])
+    .filter((s) => !s.when || s.when(application))
+    .map((s, i) => ({ ...s, section_number: String(i + 1).padStart(2, "0") }));
+}
 
 export function schemaFor(track) {
   if (track === "sip") return SIP_SCHEMA;
