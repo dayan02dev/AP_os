@@ -1,7 +1,8 @@
 // Wrapper for /reviewer/* endpoints. Mirrors leadershipApi.js shape.
 //
-// Queue / history / assignments carry the selected cohort year (`?year=`, see
-// lib/cohortYear.js); with none picked the backend uses its default cohort.
+// Queue / history / assignments / completed reviews carry the selected cohort
+// year (`?year=`, see lib/cohortYear.js); with none picked the backend uses its
+// default cohort.
 
 import { api } from "./api.js";
 import { withYear } from "./cohortYear.js";
@@ -34,7 +35,7 @@ export const reviewerApi = {
     api.post(`/reviewer/assignments/${assignmentId}/decline`, { reason }),
 
   listCompletedReviews: (params = {}) =>
-    api.get(`/reviewer/reviews${buildQuery({ mine: true, locked: true, ...params })}`),
+    api.get(`/reviewer/reviews${buildQuery(withYear({ mine: true, locked: true, ...params }))}`),
 
   getQueue: () => api.get(`/reviewer/queue${buildQuery(withYear())}`),
   getContent: (track, id) =>

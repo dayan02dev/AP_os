@@ -35,11 +35,20 @@ describe("useAdminData + cohort year", () => {
     ]));
   });
 
-  it("does not refetch year-free loads (audit log)", async () => {
-    render(<Probe kind="audit" params={{}} />);
-    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
+  // Every admin list is year-scoped: the ones that used to ignore the picker
+  // (IC documents on the Accepted tab, jury roster, calibration, audit log)
+  // must refetch for the new year too.
+  it.each([
+    ["icDocuments", undefined, "/admin/platform/ic-documents", "?year=2026"],
+    ["icDocuments", { track: "sip" }, "/admin/platform/ic-documents?track=sip", "&year=2026"],
+    ["jurors", undefined, "/admin/platform/jurors", "?year=2026"],
+    ["jurorApplications", { userId: "j1" }, "/admin/platform/jurors/j1/applications", "?year=2026"],
+    ["calibration", undefined, "/admin/platform/analytics/reviewer-calibration", "?year=2026"],
+    ["audit", { actor: "a" }, "/admin/platform/audit-log?actor=a", "&year=2026"],
+  ])("refetches %s with ?year= when the year changes", async (kind, params, url, suffix) => {
+    render(<Probe kind={kind} params={params} />);
+    await waitFor(() => expect(urls()).toEqual([url]));
     act(() => setSelectedYear(2026));
-    await new Promise((r) => setTimeout(r, 20));
-    expect(api.get).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(urls()).toEqual([url, url + suffix]));
   });
 });

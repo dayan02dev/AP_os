@@ -1,6 +1,6 @@
 // Investment Committee (IC) document API — admin "Accepted" tab.
 //
-//   GET    /admin/platform/ic-documents?track=sip                    current docs
+//   GET    /admin/platform/ic-documents?track=sip&year=              current docs
 //   POST   /admin/platform/ic-documents/{track}/{id}?mode=           upload IC PDF
 //   POST   /admin/platform/ic-documents/{track}/{id}/signature       upload signed PDF
 //   GET    /admin/platform/ic-documents/{track}/{id}/file?variant=   120s signed URL
@@ -12,8 +12,12 @@
 //
 // Uploads are multipart — api.js passes a FormData body straight through — and
 // use the longer upload timeout, since an IC PDF can be a few MiB.
+//
+// `list` carries the selected cohort year (lib/cohortYear.js): only documents
+// of that year's applications come back.
 
 import { api } from "./api.js";
+import { withYear } from "./cohortYear.js";
 
 const BASE = "/admin/platform/ic-documents";
 const UPLOAD_TIMEOUT_MS = 60_000;
@@ -22,7 +26,10 @@ const appPath = (track, applicationId) =>
   `${BASE}/${track}/${encodeURIComponent(applicationId)}`;
 
 export const icDocumentsApi = {
-  list: (track) => api.get(BASE + (track ? `?track=${encodeURIComponent(track)}` : "")),
+  list: (track) => {
+    const qs = new URLSearchParams(withYear(track ? { track } : {})).toString();
+    return api.get(BASE + (qs ? `?${qs}` : ""));
+  },
 
   // mode: "append" (add next to the current documents) | "replace" (supersede them).
   upload: (track, applicationId, file, { mode = "append" } = {}) => {

@@ -62,10 +62,9 @@ const LOADERS = {
   },
 };
 
-// Loads scoped to the selected cohort year (adminPlatformApi adds `?year=`):
-// these refetch when the year changes.
-const YEAR_SCOPED = new Set(["pipeline", "stats", "reviewers", "reviewerApplications", "batches"]);
-
+// Every load is scoped to the selected cohort year (the API wrappers add
+// `?year=`), so every load refetches when the year changes.
+//
 // `retries`: re-run a failed load (a timed-out / aborted request) up to that
 // many times, `retryDelayMs` apart, before surfacing the error.
 export function useAdminData(kind, params, { retries = 0, retryDelayMs = 1500 } = {}) {
@@ -73,8 +72,7 @@ export function useAdminData(kind, params, { retries = 0, retryDelayMs = 1500 } 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const key = JSON.stringify(params || {});
-  const selectedYear = useSelectedYear();
-  const year = YEAR_SCOPED.has(kind) ? selectedYear : null;
+  const year = useSelectedYear();
   // Latest-request-wins: an older load that resolves after a newer one must not
   // overwrite the newer data.
   const reqId = useRef(0);

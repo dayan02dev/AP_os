@@ -17,10 +17,12 @@
 //   GET  /admin/platform/stats
 //   GET  /admin/platform/cohort-years
 //
-// Year scope: list / stats / batch / reviewer / rebalance calls carry the
-// portal's selected cohort year (lib/cohortYear.js) — `?year=` on reads,
-// `year` / `cohort_year` in the rebalance / batch-create bodies. With no year
-// picked nothing is sent and the backend uses its default cohort.
+// Year scope: every list / count read (pipeline, stats, batches, reviewers,
+// jurors, calibration, audit log) and the rebalance call carry the portal's
+// selected cohort year (lib/cohortYear.js) — `?year=` on reads, `year` /
+// `cohort_year` in the rebalance / batch-create bodies. With no year picked
+// nothing is sent and the backend uses its default cohort. Single-application
+// reads (detail, memos) are by id and never year-scoped.
 
 import { api } from "./api.js";
 import { getSelectedYear, withYear } from "./cohortYear.js";
@@ -99,17 +101,17 @@ export const adminPlatformApi = {
   rebalance: (body) => api.post(`/admin/platform/reviewers/rebalance`, withYear(body)),
 
   getAuditLog: (params) =>
-    api.get(`/admin/platform/audit-log${buildQuery(params)}`),
+    api.get(`/admin/platform/audit-log${buildQuery(withYear(params))}`),
 
   getCalibration: () =>
-    api.get(`/admin/platform/analytics/reviewer-calibration`),
+    api.get(`/admin/platform/analytics/reviewer-calibration${buildQuery(withYear())}`),
 
   getStats: () => api.get(`/admin/platform/stats${buildQuery(withYear())}`),
 
   // ─── Jury v2 ───────────────────────────────────────────────────────────
-  getJurors: () => api.get(`/admin/platform/jurors`),
+  getJurors: () => api.get(`/admin/platform/jurors${buildQuery(withYear())}`),
   getJurorApplications: (userId) =>
-    api.get(`/admin/platform/jurors/${encodeURIComponent(userId)}/applications`),
+    api.get(`/admin/platform/jurors/${encodeURIComponent(userId)}/applications${buildQuery(withYear())}`),
   patchJuror: (id, body) => api.patch(`/admin/platform/jurors/${id}`, body),
   // De-roster a jury member: revokes the role, releases their assignments +
   // picks, and clears their invite so the address can be invited again.
