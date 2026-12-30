@@ -68,7 +68,11 @@ const LOADERS = {
 // `retries`: re-run a failed load (a timed-out / aborted request) up to that
 // many times, `retryDelayMs` apart, before surfacing the error.
 export function useAdminData(kind, params, { retries = 0, retryDelayMs = 1500 } = {}) {
-  const [data, setData] = useState(null);
+  // Data is tagged with the year it was loaded for: right after the year
+  // changes, the previous year's rows are not shown (data is null → screens
+  // show their loading state) until the new year's load lands. Reloads within
+  // the same year keep showing the current rows.
+  const [loaded, setLoaded] = useState({ year: undefined, data: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const key = JSON.stringify(params || {});
@@ -84,12 +88,13 @@ export function useAdminData(kind, params, { retries = 0, retryDelayMs = 1500 } 
       return new Promise((r) => setTimeout(r, retryDelayMs)).then(() => attempt(left - 1));
     });
     return attempt(retries)
-      .then((d) => { if (myReq === reqId.current) { setData(d); setError(null); } })
+      .then((d) => { if (myReq === reqId.current) { setLoaded({ year, data: d }); setError(null); } })
       .catch((e) => { if (myReq === reqId.current) setError(e); })
       .finally(() => { if (myReq === reqId.current) setLoading(false); });
   }, [kind, key, year, retries, retryDelayMs]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { reload(); }, [reload]);
-  return { data, loading, error, reload };
+  const data = loaded.year === year ? loaded.data : null;
+  return { data, loading: loading || data == null && error == null, error, reload };
 }
 
 export async function loadDetail(track, id) {
