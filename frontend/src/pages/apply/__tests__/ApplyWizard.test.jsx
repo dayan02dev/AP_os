@@ -59,7 +59,8 @@ function renderAt(path) {
 }
 
 const cvFile = () => new File(["%PDF-1.4"], "asha-cv.pdf", { type: "application/pdf" });
-const continueBtn = () => screen.getByRole("button", { name: /^(Continue|Submit application|Create my account|Confirm and continue|Confirm and submit)/ });
+const continueBtn = () => screen.getByRole("button", { name: /^(Continue|Submit application|Create my account|Confirm and submit)/ });
+const pdf = (name) => new File(["%PDF-1.4"], name, { type: "application/pdf" });
 
 // A TIR draft with every required answer, as GET /applications/me returns it.
 const FULL_TIR_ROW = {
@@ -99,13 +100,40 @@ beforeEach(() => {
   );
 });
 
+// Every VIP answer except the files and the password (never kept in the browser).
+const VIP_ANSWERS = {
+  linkedin_url: "linkedin.com/in/asha",
+  basic_full_name: "Asha Rao",
+  basic_phone: "+91 98765 43210",
+  basic_email: "asha@example.com",
+  basic_degree: "PhD",
+  basic_has_team: "No — going solo for now",
+  basic_org: "Krishi Labs Pvt Ltd",
+  sip_incorporated: "Yes — Pvt Ltd, registered in India",
+  sip_trl: "TRL 4 — lab-validated prototype",
+  basic_dpiit_registered: "Not yet",
+  sip_founders: [{ name: "Asha Rao", amount: "100", mode: "Founder" }],
+  basic_incubator_association: "No",
+  problem_describe: words(80),
+  solution_describe: words(80),
+  solution_core_tech: words(60),
+  sip_traction: "Paying pilots — customers have paid for early access",
+  sip_traction_details: words(40),
+  execution_will_break: words(30),
+  execution_milestone: words(60),
+  execution_infrastructure: words(25),
+  rdi_apply: "No",
+  declaration_truthful: true,
+  declaration_ref_checks: true,
+  declaration_terms: true,
+};
+
 describe("anonymous VIP applicant", () => {
-  it("pre-fills from the CV, creates the account at step 2, then saves and uploads in order", async () => {
+  it("pre-fills from the CV and moves on from Basic details without creating the account", async () => {
     setAuth(null);
     const user = userEvent.setup();
     renderAt("/apply-sip");
     await screen.findByText("Let's start with the easy part.");
-    expect(screen.getByText(/You can apply to TIR and VIP at the same time\. Each programme accepts one application from you every 4 months\./)).toBeInTheDocument();
 
     await user.upload(document.getElementById("ap-sip-cv"), cvFile());
     await waitFor(() => expect(api.parseCvPreview).toHaveBeenCalled());
@@ -120,11 +148,40 @@ describe("anonymous VIP applicant", () => {
     await user.click(screen.getByRole("button", { name: /No — going solo for now/ }));
     await user.click(continueBtn());
 
+    await screen.findByText("Your company.");
+    expect(calls).toEqual(["parseCvPreview"]);
+    expect(auth.current.requestOtp).not.toHaveBeenCalled();
+    expect(api.saveDraft).not.toHaveBeenCalled();
+  });
+
+  it("creates the account on the last step, then saves, uploads and submits in order", async () => {
+    setAuth(null);
+    api.submitDraft.mockImplementation(track("submitDraft", () => ({ ok: true, display_id: "SIP-27001", cohort_year: 2027 })));
+    api.uploadAttachment.mockImplementation(track("uploadAttachment", () => ({ name: "deck.pdf", size: 8, file_uuid: "f1" })));
+    localStorage.setItem("ap.apply.sip", JSON.stringify({ values: VIP_ANSWERS, step: 1, furthest: 9 }));
+    const user = userEvent.setup();
+    renderAt("/apply-sip");
+    await screen.findByText("Let's start with the easy part.");
+    await user.upload(document.getElementById("ap-sip-cv"), cvFile());
+
+    // The password isn't kept in the browser: Create my account sends the applicant back for it.
+    await user.click(screen.getByRole("button", { name: /Evidence/ }));
+    await user.upload(await screen.findByLabelText(/pitch deck/i, { selector: "input" }), pdf("deck.pdf"));
+    await user.click(screen.getByRole("button", { name: /Declaration/ }));
+    await user.click(await screen.findByRole("button", { name: /Create my account/ }));
+    await screen.findByText("Basic details and your login.");
+    expect(auth.current.requestOtp).not.toHaveBeenCalled();
+    await user.type(document.getElementById("ap-sip-password"), "Abcdefg1!");
+    await user.type(document.getElementById("ap-sip-password2"), "Abcdefg1!");
+    await user.click(screen.getByRole("button", { name: /Declaration/ }));
+
+    await user.click(await screen.findByRole("button", { name: /Create my account/ }));
     await waitFor(() => expect(auth.current.requestOtp).toHaveBeenCalledWith("asha@example.com", "sip"));
     await user.type(await screen.findByLabelText(/Check your inbox/), "123456");
-    await user.click(screen.getByRole("button", { name: /Confirm and continue/ }));
+    await user.click(screen.getByRole("button", { name: /Confirm and submit/ }));
 
-    await screen.findByText("Your company.");
+    await screen.findByText("Application received.");
+    expect(screen.getByText("Account created")).toBeInTheDocument();
     expect(calls).toEqual([
       "parseCvPreview",
       "requestOtp",
@@ -136,18 +193,18 @@ describe("anonymous VIP applicant", () => {
       "uploadCv",
       "saveDraft",
       "applyCvToDraft",
+      "uploadAttachment",
+      "submitDraft",
     ]);
     const patch = api.saveDraft.mock.calls[0][1];
     expect(patch).toMatchObject({
       basic_full_name: "Asha Rao",
       basic_email: "asha@example.com",
-      basic_degree: "PhD",
       linkedin_url: "https://linkedin.com/in/asha",
-      basic_teammates: [],
-      current_section: "company",
+      rdi_apply: "No",
+      current_section: "declaration",
     });
     expect(patch).not.toHaveProperty("password");
-    expect(api.saveDraft.mock.calls[1][1]).toEqual({ resume_file_id: "r9" });
     expect(localStorage.getItem("ap.apply.sip")).toBeNull();
   });
 
@@ -187,9 +244,14 @@ describe("anonymous TIR applicant", () => {
     await user.type(await screen.findByLabelText(/Check your inbox/), "123456");
     await user.click(screen.getByRole("button", { name: /Confirm and submit/ }));
 
-    await screen.findByText("Application received.");
-    expect(screen.getByText("TIR-27340")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /My applications/ })).toHaveAttribute("href", "/apply/applications");
+    await screen.findByText("Welcome, innovator.");
+    expect(screen.getByText("Account created")).toBeInTheDocument();
+    expect(
+      screen.getByText("The TIR team will review your registration and get in touch about the next cohort. Sign in any time to finish your proposal."),
+    ).toBeInTheDocument();
+    const panel = screen.getByText("Welcome, innovator.").closest(".sg-done");
+    expect(within(panel).getByRole("link", { name: /Sign in/ })).toHaveAttribute("href", "/apply/applications");
+    expect(within(panel).getByRole("link", { name: "About TIR" })).toBeInTheDocument();
     expect(calls).toEqual([
       "parseCvPreview",
       "requestOtp",
@@ -264,13 +326,6 @@ describe("signed-in applicant", () => {
     renderAt("/apply?start=1");
     await screen.findByText("Let's start with the easy part.");
     expect(api.getDraft).toHaveBeenCalledWith("tir");
-  });
-
-  it("explains the RDI Scheme when opened from the RDI link", async () => {
-    setAuth({ email: "asha@example.com" });
-    renderAt("/apply-sip?start=1&rdi=1");
-    await screen.findByText("Let's start with the easy part.");
-    expect(screen.getByText(/The RDI Scheme is part of this VIP application: say Yes in the RDI Scheme step \(step 7\)/)).toBeInTheDocument();
   });
 });
 

@@ -535,13 +535,13 @@ export const TRACKS = {
     name: "Innovator",
     sub: "Technology Innovator in Residence",
     img: "/signup/prog-soldering.jpg",
-    home: "/apply",
+    programme: "tir",
   },
   startup: {
     name: "Startup",
     sub: "Startups joining ARTPARK, including the Venture Incubation Programme",
     img: "/signup/startup-lab.jpg",
-    home: "/apply-sip",
+    programme: "sip",
   },
   careers: {
     name: "Careers",

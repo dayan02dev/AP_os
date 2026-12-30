@@ -8,22 +8,23 @@
 //     Careers profile (careersProfile.js).
 //   Vendor: uploads the documents and registers (vendorSubmit.js); the
 //     registration then waits for procurement's approval.
-//   Innovator (TIR) / Startup (VIP): the account is created inside the
-//     application itself, so these open the TIR (/apply) and VIP (/apply-sip)
-//     application wizards.
+//   Innovator (TIR) / Startup (VIP): the TIR / VIP application wizard opens
+//   right here, under the same heading (ApplyWizard, embedded); it creates
+//   the account and submits the application.
 //
 // The page also carries the decision helper (Innovator or Startup?).
 // Deep links: ?as=innovator|startup|careers|vendor; the older ?track=tir|sip
 // and /apply-sip/signup lead to the Innovator / Startup applications.
 
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { ApiError } from "../lib/api.js";
 import { vendorApi } from "../lib/tendersApi.js";
 import { useAuth } from "../hooks/useAuth.jsx";
 import { usePageTheme } from "../hooks/usePageTheme.jsx";
 import { SitePage } from "../components/site/SiteChrome.jsx";
 import StepFields from "./signup/StepFields.jsx";
+import ApplyWizard from "./apply/ApplyWizard.jsx";
 import { TRACKS, TRACK_KEYS, stepErrors } from "./signup/tracks.js";
 import { saveCareersProfile } from "./signup/careersProfile.js";
 import { registerVendor } from "./signup/vendorSubmit.js";
@@ -87,9 +88,8 @@ const scrollTop = () => {
 
 export default function SignUpPage() {
   const { requestOtp, verifyOtp, setPassword, signInWithPassword } = useAuth();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   usePageTheme(false);
 
   const nextParam = params.get("next") || "";
@@ -135,17 +135,27 @@ export default function SignUpPage() {
     setNote(null);
     setDone(null);
   };
-  const pick = (key) => {
-    if (TRACKS[key].home) {
-      navigate(TRACKS[key].home);
-      return;
-    }
+  // ?as= follows the pick, so a reload stays on the same form.
+  const pickTrack = (key) => {
     setTrack(key);
+    setParams(
+      (p) => {
+        const q = new URLSearchParams(p);
+        q.delete("track");
+        if (key) q.set("as", key);
+        else q.delete("as");
+        return q;
+      },
+      { replace: true },
+    );
+  };
+  const pick = (key) => {
+    pickTrack(key);
     resetFlow();
     scrollTop();
   };
   const change = () => {
-    setTrack(null);
+    pickTrack(null);
     resetFlow();
   };
 
@@ -318,8 +328,8 @@ export default function SignUpPage() {
   const stepsLeft = step < n ? `${n - step} ${n - step === 1 ? "step" : "steps"} left` : "Last step";
   const nextLabel = !isLogin ? "Continue" : codeSentTo === loginEmail ? "Confirm and create account" : "Create my account";
 
-  // Innovator and Startup sign up inside their application.
-  if (tr?.home) return <Navigate to={tr.home} replace />;
+  // Innovator and Startup: their application wizard, under the same heading.
+  const programme = tr?.programme;
 
   return (
     <SitePage>
@@ -354,19 +364,14 @@ export default function SignUpPage() {
             {tr ? (
               <div style={{ textAlign: "center" }}>
                 <span className="sg-sub">
-                  <b style={{ fontFamily: "var(--font-display)" }}>{tr.name}</b> · {tr.chipSub || tr.sub}
-                  {!done && (
-                    <>
-                      {" · "}
-                      <button
-                        type="button"
-                        onClick={change}
-                        style={{ all: "unset", cursor: "pointer", color: "var(--artblue)", fontWeight: 700, textDecoration: "underline" }}
-                      >
-                        Change
-                      </button>
-                    </>
-                  )}
+                  <b style={{ fontFamily: "var(--font-display)" }}>{tr.name}</b> · {tr.chipSub || tr.sub} ·{" "}
+                  <button
+                    type="button"
+                    onClick={change}
+                    style={{ all: "unset", cursor: "pointer", color: "var(--artblue)", fontWeight: 700, textDecoration: "underline" }}
+                  >
+                    Change
+                  </button>
                 </span>
               </div>
             ) : (
@@ -382,7 +387,9 @@ export default function SignUpPage() {
             )}
           </div>
 
-          {tr && !done && cur && (
+          {programme && <ApplyWizard key={programme} track={programme} embedded onExit={change} />}
+
+          {tr && !programme && !done && cur && (
             <div className="sg-shell" ref={cardRef}>
               <aside className="sg-side" aria-label="Application steps">
                 <div className="sg-side-hd">
@@ -561,7 +568,7 @@ export default function SignUpPage() {
           </p>
           <div className="dq-note">
             <b style={{ flex: "none" }}>NOTE:</b>
-            <span>You can apply to TIR and VIP at the same time. Each programme accepts one application from you every 4 months.</span>
+            <span>Remember, multiple entries in different sections would account for automatic rejections.</span>
           </div>
           {!dqOpen ? (
             <button

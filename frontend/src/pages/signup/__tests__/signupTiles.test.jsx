@@ -1,62 +1,87 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 vi.mock("../../../hooks/useAuth.jsx", () => ({
   useAuth: () => ({ requestOtp: vi.fn(), verifyOtp: vi.fn(), setPassword: vi.fn(), signInWithPassword: vi.fn() }),
 }));
+vi.mock("../../apply/ApplyWizard.jsx", () => ({
+  default: ({ track, embedded, onExit }) => (
+    <div>
+      <p>{`${track.toUpperCase()} WIZARD${embedded ? " (embedded)" : ""}`}</p>
+      <button type="button" onClick={onExit}>
+        Wizard back
+      </button>
+    </div>
+  ),
+}));
 
 import SignUpPage from "../../SignUpPage.jsx";
+
+function Search() {
+  return <output data-testid="search">{useLocation().search}</output>;
+}
 
 function renderAt(path) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/apply/signup" element={<SignUpPage />} />
+        <Route
+          path="/apply/signup"
+          element={
+            <>
+              <SignUpPage />
+              <Search />
+            </>
+          }
+        />
         <Route path="/apply-sip/signup" element={<SignUpPage />} />
-        <Route path="/apply" element={<p>TIR APPLICATION</p>} />
-        <Route path="/apply-sip" element={<p>VIP APPLICATION</p>} />
       </Routes>
     </MemoryRouter>,
   );
 }
 
-describe("sign-up: Innovator and Startup open their applications", () => {
-  it("routes the tiles to the TIR and VIP wizards", async () => {
+describe("sign-up: Innovator and Startup fill their application on the page", () => {
+  it("opens the TIR and VIP wizards under the sign-up heading, with the chip and Change", async () => {
     const user = userEvent.setup();
-    const { unmount } = renderAt("/apply/signup");
-    await user.click(screen.getByRole("button", { name: /Innovator/ }));
-    expect(screen.getByText("TIR APPLICATION")).toBeInTheDocument();
-    unmount();
-
     renderAt("/apply/signup");
+    await user.click(screen.getByRole("button", { name: /Innovator/ }));
+    expect(screen.getByText("TIR WIZARD (embedded)")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Engage with ARTPARK.");
+    expect(screen.getByText(/Technology Innovator in Residence ·/)).toBeInTheDocument();
+    expect(screen.getByTestId("search")).toHaveTextContent("?as=innovator");
+
+    await user.click(screen.getByRole("button", { name: "Change" }));
     await user.click(screen.getByRole("button", { name: /^Startup/ }));
-    expect(screen.getByText("VIP APPLICATION")).toBeInTheDocument();
+    expect(screen.getByText("SIP WIZARD (embedded)")).toBeInTheDocument();
+    expect(screen.getByTestId("search")).toHaveTextContent("?as=startup");
+
+    // Back on the wizard's first step returns to the tiles.
+    await user.click(screen.getByRole("button", { name: "Wizard back" }));
+    expect(screen.getByRole("button", { name: /Innovator/ })).toBeInTheDocument();
+    expect(screen.getByTestId("search")).toBeEmptyDOMElement();
   });
 
-  it("routes deep links straight to the wizards", () => {
+  it("opens deep links straight in the wizard", () => {
     const { unmount } = renderAt("/apply/signup?as=startup");
-    expect(screen.getByText("VIP APPLICATION")).toBeInTheDocument();
+    expect(screen.getByText("SIP WIZARD (embedded)")).toBeInTheDocument();
     unmount();
     const second = renderAt("/apply/signup?as=innovator");
-    expect(screen.getByText("TIR APPLICATION")).toBeInTheDocument();
+    expect(screen.getByText("TIR WIZARD (embedded)")).toBeInTheDocument();
     second.unmount();
     renderAt("/apply-sip/signup");
-    expect(screen.getByText("VIP APPLICATION")).toBeInTheDocument();
+    expect(screen.getByText("SIP WIZARD (embedded)")).toBeInTheDocument();
   });
 
-  it("sends the decision helper's suggestion to its wizard, with the re-apply rule", async () => {
+  it("shows the design's decision-helper note and opens the suggested wizard", async () => {
     const user = userEvent.setup();
     renderAt("/apply/signup");
-    expect(
-      screen.getByText("You can apply to TIR and VIP at the same time. Each programme accepts one application from you every 4 months."),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/automatic rejections/)).not.toBeInTheDocument();
+    expect(screen.getByText("Remember, multiple entries in different sections would account for automatic rejections.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Click here/ }));
     for (const group of screen.getAllByRole("group")) await user.click(group.querySelector("button"));
     await user.click(screen.getByRole("button", { name: /Sign up as Startup/ }));
-    expect(screen.getByText("VIP APPLICATION")).toBeInTheDocument();
+    expect(screen.getByText("SIP WIZARD (embedded)")).toBeInTheDocument();
   });
 
   it("keeps the Careers sign-up on the page", async () => {

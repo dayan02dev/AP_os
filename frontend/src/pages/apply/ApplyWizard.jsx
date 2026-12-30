@@ -6,9 +6,13 @@
 // applicant who already has a submission lands on My applications unless the
 // link says ?start=1.
 // Not signed in: answers stay in this browser (localStorage, files in memory)
-// until the account exists: VIP creates it at step 2, TIR at the last step
-// ("Your login"), each with a 6-digit email code. Then everything is saved,
-// files uploaded, and (TIR) submitted.
+// until the account is created on the last step ("Create my account"), with
+// a 6-digit email code. Then everything is saved, files uploaded and the
+// application submitted.
+//
+// `embedded`: rendered inside the sign-up page (Innovator / Startup picked),
+// which supplies the hero, the "Already have an account?" line and Change;
+// `onExit` is Back on step 1 there.
 // Intake closed (GET /auth/signup-options) and re-apply locked (403
 // reapply_locked, or the overview says not eligible) show their own cards.
 
@@ -78,14 +82,13 @@ const scrollTo = (el, block = "start") => {
   }
 };
 
-export default function ApplyWizard({ track }) {
+export default function ApplyWizard({ track, embedded = false, onExit }) {
   const programme = PROGRAMMES[track];
   const { user, loading, requestOtp, verifyOtp, setPassword, signInWithPassword } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   usePageTheme(false);
   const start = params.get("start") === "1";
-  const rdiLink = track === "sip" && params.get("rdi") === "1";
 
   const [phase, setPhase] = useState("loading"); // loading | wizard | closed | locked | done | redirect | failed
   const [options, setOptions] = useState(null);
@@ -104,20 +107,21 @@ export default function ApplyWizard({ track }) {
   const [codeSentTo, setCodeSentTo] = useState(null);
   const [code, setCode] = useState("");
   const [resendIn, setResendIn] = useState(0);
-  const [result, setResult] = useState(null);
   const cardRef = useRef(null);
   const startedRef = useRef(false);
   const verifiedRef = useRef(null);
 
   const rdi = options?.features?.rdi !== false;
   const months = options?.reapply_cooldown_months || 4;
+  const [created, setCreated] = useState(false);
   const steps = useMemo(() => stepsFor(programme, { signedIn, rdi }), [programme, signedIn, rdi]);
   const n = steps.length;
   const cur = steps[Math.min(step, n) - 1];
   // TIR's login step shows the Basic-details email, read-only.
   const view = useMemo(() => ({ ...values, login_email: values.basic_email || "" }), [values]);
   const loginEmail = String(values.basic_email || "").trim().toLowerCase();
-  const accountStep = !signedIn && !!cur?.fields.some((f) => f.key === "password");
+  // Not signed in, the account is created on the last step.
+  const accountStep = !signedIn && step === n;
   const codeStage = accountStep && codeSentTo === loginEmail;
 
   // ── Loading ──────────────────────────────────────────────────────────────
@@ -383,8 +387,7 @@ export default function ApplyWizard({ track }) {
     }
     setBusy("Submitting your application…");
     try {
-      const res = await submitDraft(track);
-      setResult(res);
+      await submitDraft(track);
       setPhase("done");
       scrollTo(document.body);
     } catch (err) {
@@ -483,23 +486,16 @@ export default function ApplyWizard({ track }) {
         if (lockedNow(err)) return;
         throw err;
       }
-      const answered = track === "sip" ? signedSteps.slice(0, step) : signedSteps;
-      const section = track === "sip" ? signedSteps[step]?.slug : signedSteps[signedSteps.length - 1].slug;
       const saved = { ...values, basic_email: loginEmail };
-      const ok = await saveSteps(answered, section);
+      const ok = await saveSteps(signedSteps, signedSteps[signedSteps.length - 1].slug);
       if (!ok) return;
       const uploaded = await uploadPending(saved, signedSteps);
       localStorage.removeItem(storeKey(track));
       setValues(uploaded);
       setSignedIn(true);
+      setCreated(true);
       setCodeSentTo(null);
       setCode("");
-      const kept = me?.password_set ? " This email already had an ARTPARK account, so its existing password stays." : "";
-      if (track === "sip") {
-        goTo(step + 1);
-        if (kept) setNote(`You're signed in.${kept}`);
-        return;
-      }
       setBusy(null);
       await submit(signedSteps);
     } catch (err) {
@@ -519,8 +515,8 @@ export default function ApplyWizard({ track }) {
     setErrors({});
     setError(null);
     if (accountStep) {
-      // TIR creates the account last: every earlier answer must be ready first.
-      const bad = step === n ? firstInvalidStep(steps.slice(0, -1), view) : null;
+      // The account is created last: every earlier answer must be ready first.
+      const bad = firstInvalidStep(steps.slice(0, -1), view);
       if (bad) {
         goTo(bad.index + 1);
         showErrors(bad.errors, "Some answers need another look before you create your account.");
@@ -545,6 +541,7 @@ export default function ApplyWizard({ track }) {
 
   const back = () => {
     if (step > 1) goTo(step - 1);
+    else if (onExit) onExit();
     else navigate(signedIn ? "/apply/applications" : "/apply/signup");
   };
 
@@ -555,48 +552,15 @@ export default function ApplyWizard({ track }) {
   const pct = `${(step / n) * 100}%`;
   const stepsLeft = step < n ? `${n - step} ${n - step === 1 ? "step" : "steps"} left` : "Last step";
   const nextLabel = codeStage
-    ? track === "sip"
-      ? "Confirm and continue"
-      : "Confirm and submit"
-    : accountStep && step === n
+    ? "Confirm and submit"
+    : accountStep
       ? "Create my account"
       : signedIn && step === n
         ? "Submit application"
         : "Continue";
-  const rdiStep = steps.findIndex((s) => s.rdi) + 1;
 
-  return (
-    <SitePage>
-      <section className="sg-bg ap-wiz" style={{ padding: "clamp(40px,7vw,88px) 0 clamp(56px,9vw,112px)" }}>
-        <div style={{ maxWidth: 1180, margin: "0 auto", padding: "0 24px" }}>
-          <div style={{ maxWidth: 760, margin: "0 auto" }}>
-            <h1
-              style={{
-                position: "relative",
-                fontSize: "clamp(36px,6.4vw,80px)",
-                lineHeight: 1.05,
-                marginTop: 0,
-                textAlign: "center",
-                textWrap: "balance",
-              }}
-            >
-              {programme.heroLead}
-              <span className="tt">{programme.heroTail}</span>
-            </h1>
-            <p
-              style={{
-                margin: "22px auto 0",
-                maxWidth: 600,
-                fontSize: "clamp(16px,2vw,18px)",
-                lineHeight: 1.7,
-                color: "var(--ink-soft)",
-                textAlign: "center",
-              }}
-            >
-              {programme.heroText}
-            </p>
-          </div>
-
+  const body = (
+    <>
           {phase === "loading" && (
             <p className="sg-msg" role="status" style={{ textAlign: "center", marginTop: 40 }}>
               Opening your application…
@@ -619,7 +583,7 @@ export default function ApplyWizard({ track }) {
           {phase === "locked" && <LockedCard programme={programme} lock={lock} months={months} />}
           {phase === "done" && (
             <div style={{ maxWidth: 760, margin: "0 auto" }}>
-              <FinishPanel programme={programme} result={result} />
+              <FinishPanel programme={programme} created={created} />
             </div>
           )}
 
@@ -674,20 +638,6 @@ export default function ApplyWizard({ track }) {
                 </div>
                 <h2 className="sg-h">{cur.title}</h2>
                 <p className="sg-intro">{cur.intro}</p>
-                {step === 1 && (
-                  <div className="ap-rule">
-                    <p>
-                      You can apply to TIR and VIP at the same time. Each programme accepts one application from you every {months}{" "}
-                      months.
-                    </p>
-                    {rdiLink && rdiStep > 0 && (
-                      <p>
-                        The RDI Scheme is part of this VIP application: say Yes in the RDI Scheme step (step {rdiStep}) to be
-                        considered for it.
-                      </p>
-                    )}
-                  </div>
-                )}
                 {restored && !signedIn && (
                   <p className="sg-msg ap-restored" role="status">
                     Your answers are back. Files aren't kept when the page reloads, so attach them again where asked.
@@ -760,6 +710,45 @@ export default function ApplyWizard({ track }) {
               </div>
             </div>
           )}
+
+    </>
+  );
+
+  if (embedded) return <div className="ap-wiz">{body}</div>;
+
+  return (
+    <SitePage>
+      <section className="sg-bg ap-wiz" style={{ padding: "clamp(40px,7vw,88px) 0 clamp(56px,9vw,112px)" }}>
+        <div style={{ maxWidth: 1180, margin: "0 auto", padding: "0 24px" }}>
+          <div style={{ maxWidth: 760, margin: "0 auto" }}>
+            <h1
+              style={{
+                position: "relative",
+                fontSize: "clamp(36px,6.4vw,80px)",
+                lineHeight: 1.05,
+                marginTop: 0,
+                textAlign: "center",
+                textWrap: "balance",
+              }}
+            >
+              {programme.heroLead}
+              <span className="tt">{programme.heroTail}</span>
+            </h1>
+            <p
+              style={{
+                margin: "22px auto 0",
+                maxWidth: 600,
+                fontSize: "clamp(16px,2vw,18px)",
+                lineHeight: 1.7,
+                color: "var(--ink-soft)",
+                textAlign: "center",
+              }}
+            >
+              {programme.heroText}
+            </p>
+          </div>
+
+          {body}
 
           {(phase === "wizard" || phase === "closed") && !user && (
             <div style={{ maxWidth: 760, margin: "0 auto" }}>

@@ -6,9 +6,9 @@
 //   /sip                   SIP marketing page (React)
 //   /tir                   TIR marketing — static (vercel.json rewrite to /marketing.html)
 //   /apply                 TIR application wizard (account created at its last step)
-//   /apply-sip             VIP + RDI application wizard (account created at step 2)
+//   /apply-sip             VIP + RDI application wizard (account created at its last step)
 //   /apply/signin          email + password (existing users)
-//   /apply/signup          sign-up page: Innovator / Startup go to the wizards
+//   /apply/signup          sign-up page: Innovator / Startup fill their wizard on the page
 //   /apply-sip/signup      ditto
 //   /apply/verify          6-digit OTP entry
 //   /apply/support         support ticket form (anon-friendly)

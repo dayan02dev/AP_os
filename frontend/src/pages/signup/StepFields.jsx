@@ -5,7 +5,7 @@
 
 import { Link } from "react-router-dom";
 import { visibleFields } from "./tracks.js";
-import { countWords, rowsTotalLabel } from "../apply/answers.js";
+import { rowsTotalLabel } from "../apply/answers.js";
 
 const INPUT_KINDS = new Set(["text", "email", "tel", "url", "number", "date", "password"]);
 const AUTOCOMPLETE = {
@@ -170,17 +170,6 @@ function RowsField({ f, id, value, onChange }) {
   );
 }
 
-function Counter({ f, value }) {
-  const text = String(value || "");
-  const parts = [];
-  if (f.maxChars) parts.push(`${text.length.toLocaleString("en-IN")} / ${f.maxChars.toLocaleString("en-IN")} characters`);
-  if (f.minWords) {
-    const words = countWords(text);
-    parts.push(`${words} ${words === 1 ? "word" : "words"}${words < f.minWords ? ` (at least ${f.minWords})` : ""}`);
-  }
-  return <span className="sg-count">{parts.join(" · ")}</span>;
-}
-
 export default function StepFields({ step, values, errors, onChange, idPrefix, notes = {}, disabled = false }) {
   const fields = visibleFields(step, values);
   return (
@@ -262,7 +251,6 @@ export default function StepFields({ step, values, errors, onChange, idPrefix, n
                     aria-invalid={!!err}
                     aria-describedby={describedBy}
                   />
-                  {(f.maxChars || f.minWords) && <Counter f={f} value={value} />}
                 </>
               )}
               {f.kind === "select" && (

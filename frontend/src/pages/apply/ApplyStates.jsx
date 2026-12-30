@@ -12,9 +12,6 @@ export function longDate(v) {
   return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 }
 
-/** Display ids come as TIR-27340 / SIP-27001; applicants know SIP as VIP. */
-export const displayId = (id) => (id ? String(id).replace(/^SIP-/, "VIP-") : null);
-
 function StateCard({ kicker, title, children, actions }) {
   return (
     <div className="sg-closed">
@@ -102,8 +99,25 @@ export function LockedCard({ programme, lock, months = 4 }) {
   );
 }
 
-export function FinishPanel({ programme, result }) {
-  const id = displayId(result?.display_id);
+// Finish panel text, as in the design.
+const FINISH = {
+  tir: {
+    title: "Welcome, innovator.",
+    text: "The TIR team will review your registration and get in touch about the next cohort. Sign in any time to finish your proposal.",
+  },
+  sip: {
+    title: "Application received.",
+    text: "The VIP team will review your application and get in touch about next steps. Sign in any time to check its status.",
+  },
+};
+
+/**
+ * After submitting. `created`: the account was made in this application.
+ * "Sign in" opens My applications: the applicant is signed in by now, and the
+ * page sends anyone who isn't to sign-in first.
+ */
+export function FinishPanel({ programme, created = true }) {
+  const copy = FINISH[programme.track];
   return (
     <div
       className="sg-done"
@@ -118,7 +132,7 @@ export function FinishPanel({ programme, result }) {
       }}
     >
       <div className="eyebrow" style={{ color: "var(--artlight)" }}>
-        Application submitted
+        {created ? "Account created" : "Application submitted"}
       </div>
       <h2
         style={{
@@ -130,20 +144,14 @@ export function FinishPanel({ programme, result }) {
           color: "#fff",
         }}
       >
-        Application received.
+        {copy.title}
       </h2>
       <p style={{ margin: "0 auto", fontSize: 17, lineHeight: 1.65, color: "rgba(255,255,255,.9)", maxWidth: 560 }}>
-        {id && (
-          <>
-            Your reference is <b>{id}</b>.{" "}
-          </>
-        )}
-        The {programme.label} team will review your application and get in touch about next steps. You can follow it any time in
-        My applications.
+        {copy.text}
       </p>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 12, marginTop: 26 }}>
         <Link className="btn sg-done-main" to={MY_APPLICATIONS}>
-          My applications <span className="arrow">→</span>
+          Sign in <span className="arrow">→</span>
         </Link>
         <a className="btn sg-done-alt" href={programme.about}>
           About {programme.label}
